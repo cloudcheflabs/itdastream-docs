@@ -31,17 +31,17 @@ bucket are reachable.
 Download and extract the latest release archive.
 
 ```bash
-curl -L -O https://github.com/cloudcheflabs/itdastream-pack/releases/download/itdastream-archive/itdastream-1.0.0.tar.gz
+curl -L -O https://github.com/cloudcheflabs/itdastream-pack/releases/download/itdastream-archive/itdastream-1.1.0.tar.gz
 
-tar zxvf itdastream-1.0.0.tar.gz
+tar zxvf itdastream-1.1.0.tar.gz
 
-cd itdastream-1.0.0
+cd itdastream-1.1.0
 ```
 
 The extracted directory has the following layout.
 
 ```
-itdastream-1.0.0/
+itdastream-1.1.0/
 ├── bin/        # start/stop scripts and Kafka-compatible CLI tools
 ├── conf/       # configuration files
 ├── lib/        # broker and dependency JARs

@@ -25,7 +25,7 @@ Keep these two JARs separate in your head — they have different contents, but 
 - A source topic (e.g. `events`).
 - An **ICEBERG connection** registered in the connection registry (Admin UI → Connections, or the REST API) — the sink references it by id (e.g. `prod-iceberg`). See [Connections](connections.md).
 - JDK 17+ and Gradle on the machine that submits the job.
-- The `itdastream-sdk-1.0.0.jar` from the distribution's `sdk/` directory (and, only for custom transforms, `itdastream-streaming-1.0.0.jar` from `lib/` to compile against).
+- The `itdastream-sdk-1.1.0.jar` from the distribution's `sdk/` directory (and, only for custom transforms, `itdastream-streaming-1.1.0.jar` from `lib/` to compile against).
 - For the `bin/submit.sh` route: `bash`, `curl`, and `jq` on the submitting machine.
 
 ## Step 1 — Create an IAM user token (`ITOK…`)
@@ -48,7 +48,7 @@ export ITDASTREAM_USER_TOKEN="ITOK..."
 
 ## Step 2 — Set up the submitter project
 
-Create a Gradle project that depends on the SDK. The SDK ships in the itdastream distribution's `lib/`; copy `itdastream-sdk-1.0.0.jar` into a `libs/` folder in your project (or resolve it from your internal artifact repository).
+Create a Gradle project that depends on the SDK. The SDK ships in the itdastream distribution's `lib/`; copy `itdastream-sdk-1.1.0.jar` into a `libs/` folder in your project (or resolve it from your internal artifact repository).
 
 `build.gradle`:
 
@@ -64,7 +64,7 @@ repositories { mavenCentral() }
 
 dependencies {
     // The itdastream SDK (from the distribution lib/, or your artifact repo).
-    implementation files('libs/itdastream-sdk-1.0.0.jar')
+    implementation files('libs/itdastream-sdk-1.1.0.jar')
     // The SDK serializes the spec with Jackson.
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
 }
@@ -207,7 +207,7 @@ When the controller starts the job, each broker downloads the job's deps from th
 // build.gradle for the transform JAR
 plugins { id 'java'; id 'com.gradleup.shadow' version '8.3.5' }
 dependencies {
-    compileOnly files('libs/itdastream-streaming-1.0.0.jar')   // provided by the broker
+    compileOnly files('libs/itdastream-streaming-1.1.0.jar')   // provided by the broker
     // implementation 'com.some:helper:1.2.3'                  // your own deps get shaded in
 }
 ```

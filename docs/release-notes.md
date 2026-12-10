@@ -1,0 +1,27 @@
+# Release Notes
+
+## 1.1.0
+
+ItdaStream 1.1.0 is the release for Kafka 4.x clients: kafka-clients 4.2.2 (command-line tools, Kafka Connect 4.2.2), with 3.x clients still supported. See [Full Kafka Protocol Compatibility](features/kafka-compatible.md) for the versions served and what was tested.
+
+### New
+
+- **Kafka 4.x clients.** Every API the broker serves overlaps the versions a 4.x client still speaks. The distribution ships kafka-clients 4.2.2 and Confluent serializers 8.2.0. ([#8](https://github.com/cloudcheflabs/itdastream/issues/8))
+- **`IncrementalAlterConfigs`** — `kafka-configs.sh --alter` changes a topic's `retention.ms`, `cleanup.policy` and other configs. ([#8](https://github.com/cloudcheflabs/itdastream/issues/8))
+- **`DeleteGroups`** — `kafka-consumer-groups.sh --delete` removes a consumer group without members and its committed offsets. ([#8](https://github.com/cloudcheflabs/itdastream/issues/8))
+- **Per-topic retention.** A topic's `retention.ms` replaces the cluster default. ([#9](https://github.com/cloudcheflabs/itdastream/issues/9))
+- **Four settings** that were fixed in the code: `itdastream.broker.net.max.request.bytes`, `itdastream.produce.serving.cache.ttl.ms`, `itdastream.metadata.group.offsets.cache.ttl.ms`, `itdastream.iam.policy.pattern.cache.max.entries`. Their defaults are the former values. ([Configuration](features/configuration.md))
+
+### Fixed
+
+- A producer using `compression.type` `gzip`, `snappy`, `lz4` or `zstd` got `KAFKA_STORAGE_ERROR` and retried without end. Compressed batches are now stored as sent. ([#5](https://github.com/cloudcheflabs/itdastream/issues/5))
+- A consumer could silently skip records when a fetch reached its size limit between two segments (888 of 25,000 records in the reproducing test). ([#6](https://github.com/cloudcheflabs/itdastream/issues/6))
+- `kafka-consumer-groups.sh --describe` and `--reset-offsets` failed with a buffer underflow in the client. ([#7](https://github.com/cloudcheflabs/itdastream/issues/7))
+- Retention deleted the old segments of compacted topics — a schema registry's `_schemas`, Kafka Connect's internal topics — once they passed the cluster retention. ([#9](https://github.com/cloudcheflabs/itdastream/issues/9))
+- A Kafka Connect distributed worker rebalanced without end and never started its connectors; a consumer that changed its subscription kept its old assignment. ([#10](https://github.com/cloudcheflabs/itdastream/issues/10))
+
+### Upgrade notes
+
+- **A topic's `retention.ms` is now applied.** 1.0.0 stored it and used the cluster retention for every topic. A topic carrying a `retention.ms` shorter than the cluster default is cleaned up on that shorter schedule at the first cleanup after the upgrade. List the topics that set one with `kafka-configs.sh --describe --entity-type topics` before upgrading. ([Log Retention](features/retention.md#upgrading-from-100))
+- With SASL enabled, deleting a consumer group needs the IAM action `kafka:DeleteConsumerGroup`, and changing a topic's configs `kafka:UpdateTopic`.
+- No existing configuration key was renamed or removed.

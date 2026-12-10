@@ -73,6 +73,7 @@ nav:
       - "Backup & Restore": features/backup.md
       - "NIC Silent-Fail Safety": features/nic-fail-safety.md
       - "Schema Registry": features/schema-registry.md
+  - "Release Notes": release-notes.md
 
 
 extra:

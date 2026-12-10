@@ -7,7 +7,7 @@ jar ships under `sdk/` in the distribution.
 
 ```xml
 <!-- or depend on the published jar -->
-itdastream-sdk-1.0.0.jar
+itdastream-sdk-1.1.0.jar
 ```
 
 !!! tip "Want the end-to-end recipe?"
@@ -184,8 +184,8 @@ public class EnrichFn implements MapFunction {
 Compile and run against the SDK jar (bundled under `sdk/` in the distribution):
 
 ```bash
-javac -cp "itdastream-sdk-1.0.0.jar" -d out com/example/PurchasesPipeline.java
-java  -cp "out:itdastream-sdk-1.0.0.jar:jackson-databind.jar:jackson-core.jar:jackson-annotations.jar" \
+javac -cp "itdastream-sdk-1.1.0.jar" -d out com/example/PurchasesPipeline.java
+java  -cp "out:itdastream-sdk-1.1.0.jar:jackson-databind.jar:jackson-core.jar:jackson-annotations.jar" \
       com.example.PurchasesPipeline http://broker:8080 "$ITDASTREAM_USER_TOKEN"
 ```
 
