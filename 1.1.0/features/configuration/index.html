@@ -1,0 +1,3478 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://cloudcheflabs.github.io/itdastream-docs/1.1.0/features/configuration/">
+      
+      
+        <link rel="prev" href="../compression/">
+      
+      
+        <link rel="next" href="../durability/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../images/logo/itdastream-logo-without-name.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Flexible Configuration System - ItdaStream</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="purple">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#flexible-configuration-system" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="ItdaStream" class="md-header__button md-logo" aria-label="ItdaStream" data-md-component="logo">
+      
+  <img src="../../images/logo/itdastream-logo-without-name.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ItdaStream
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Flexible Configuration System
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="purple"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="lime"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../architecture/architecture/" class="md-tabs__link">
+          
+  
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../installation/installation/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Installation
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../admin-ui/admin-ui-guide/" class="md-tabs__link">
+          
+  
+  
+  Admin UI
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../streaming/" class="md-tabs__link">
+          
+  
+  
+  Streaming
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../kafka-compatible/" class="md-tabs__link">
+          
+  
+  
+  Features
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../release-notes/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Release Notes
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ItdaStream" class="md-nav__button md-logo" aria-label="ItdaStream" data-md-component="logo">
+      
+  <img src="../../images/logo/itdastream-logo-without-name.png" alt="logo">
+
+    </a>
+    ItdaStream
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    itdastream Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin UI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Admin UI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin-ui/admin-ui-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin UI Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin-rest-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin REST API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Streaming
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming-no-code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    No-Code Kafka to Iceberg
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connection Registry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming-sdk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming-job-tutorial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial: Submit a Job (Token + Uber-JAR)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming-job-logs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Job Logs, Kill & Iceberg Sinks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../iceberg-wap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iceberg Write-Audit-Publish (WAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../iceberg-catalog-session/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iceberg Catalog Sessions & Token Renewal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations & Tuning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Features
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Features
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kafka-compatible/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Full Kafka Protocol Compatibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../disaggre-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Disaggregated Compute-Storage Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exactly-Once Transactional Semantics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../consumer-group/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Consumer Group Coordination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Envelope Encryption and Key Management Service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../iam/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS IAM-Compatible Access Control
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../iam-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IAM Policy Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin-password-recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin Password Recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sasl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SASL Authentication and TLS Encryption
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single Sign-On (OIDC/SAML/LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Performance NIO Network Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Intelligent Segment Caching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../retention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Log Retention and Lifecycle Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../monitoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Monitoring and Metrics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../compression/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Network Compression
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flexible Configuration System
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flexible Configuration System
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-precedence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration Precedence
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Configuration Precedence">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#environment-variable-naming-convention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Environment Variable Naming Convention
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#placeholder-substitution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Placeholder Substitution
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#service-settings-common" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Service Settings (Common)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#broker-specific-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Broker Specific Settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storage-engine-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storage Engine Settings
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Storage Engine Settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#object-storage-backend-settings-s3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Object Storage Backend Settings (S3)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storage-maintenance-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storage Maintenance Settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cluster-coordination-settings-zookeeper" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cluster Coordination Settings (ZooKeeper)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-key-management-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security &amp; Key Management Settings
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Security &amp; Key Management Settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#authentication-password-storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Authentication — Password Storage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#single-sign-on-oidc-saml-ldap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Single Sign-On (OIDC / SAML / LDAP)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Single Sign-On (OIDC / SAML / LDAP)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#identity-mapping-all-three-providers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identity mapping (all three providers)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openid-connect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OpenID Connect
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#saml-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SAML 2.0
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ldap-active-directory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LDAP / Active Directory
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ssltls-keystore-properties-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SSL/TLS Keystore Properties (optional)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#control-center-admin-ui-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Control Center (Admin UI) Settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#logging-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logging Settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#operational-tuning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operational Tuning
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Operational Tuning">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#internal-nio-broker-to-broker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal NIO (Broker-to-Broker)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#admin-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Admin Server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Metrics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cluster-coordination" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cluster Coordination
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#s3-storage-timeouts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        S3 Storage Timeouts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#streaming-engine-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Streaming Engine Settings
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Streaming Engine Settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#single-committer-for-append-only-iceberg-sinks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Single-Committer for Append-Only Iceberg Sinks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-code-auto-sink-ingestion-time-column" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No-Code Auto-Sink Ingestion-Time Column
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#per-job-streaming-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Per-Job Streaming Logs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#iceberg-connector-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Iceberg Connector Settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#misc-operational-tuning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Misc Operational Tuning
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../durability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Durability (acks, staging, leader moves)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../staging-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Crash Recovery with Staging Store
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../disaster-recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Disaster Recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cluster-topology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cluster Topology
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../broker-drain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Broker Drain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backup & Restore
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nic-fail-safety/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NIC Silent-Fail Safety
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../schema-registry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schema Registry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="flexible-configuration-system">Flexible Configuration System</h1>
+<p>ItdaStream provides a layered configuration system with multiple override
+levels for deployment flexibility. This page is the complete reference for every
+configuration property, organized to mirror the sections of the shipped
+<code>itdastream.properties</code> file.</p>
+<h2 id="configuration-precedence">Configuration Precedence</h2>
+<p>Every property is resolved using the following precedence, from <strong>highest to
+lowest</strong>:</p>
+<ol>
+<li><strong>System properties</strong> &mdash; <code>-Ditdastream.*</code> JVM arguments</li>
+<li><strong>Environment variables</strong> &mdash; <code>ITDASTREAM_*</code></li>
+<li><strong>Properties file</strong> &mdash; <code>itdastream.properties</code> (under <code>conf/</code>)</li>
+<li><strong>Built-in defaults</strong></li>
+</ol>
+<p>A higher level overrides a lower one for the same key. This lets you keep a
+base <code>itdastream.properties</code> in version control, layer per-environment overrides
+through environment variables (handy for containers), and apply last-minute or
+per-process tweaks with <code>-D</code> JVM flags.</p>
+<h3 id="environment-variable-naming-convention">Environment Variable Naming Convention</h3>
+<p>Any <code>itdastream.*</code> property can also be supplied as an environment variable.
+The convention is:</p>
+<ul>
+<li>Take the full property key.</li>
+<li><strong>Uppercase</strong> it.</li>
+<li>Replace each <strong>dot (<code>.</code>) with an underscore (<code>_</code>)</strong>.</li>
+</ul>
+<p>For example:</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Environment variable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.broker.id</code></td>
+<td><code>ITDASTREAM_BROKER_ID</code></td>
+</tr>
+<tr>
+<td><code>itdastream.kafka.port</code></td>
+<td><code>ITDASTREAM_KAFKA_PORT</code></td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.bucket.name</code></td>
+<td><code>ITDASTREAM_STORAGE_S3_BUCKET_NAME</code></td>
+</tr>
+</tbody>
+</table>
+<p>Internally, ItdaStream loads every <code>ITDASTREAM_*</code> environment variable,
+lowercases it, and turns underscores back into dots to reconstruct the property
+key &mdash; so the property keys themselves must use dots (not underscores),
+which all keys below do.</p>
+<h3 id="placeholder-substitution">Placeholder Substitution</h3>
+<p>Property values support recursive <code>${...}</code> placeholder substitution that
+references other properties. Most on-disk path properties default to a
+subdirectory under <code>itdastream.base.data.dir</code>, for example:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="na">itdastream.base.data.dir</span><span class="o">=</span><span class="s">./data</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="na">itdastream.metadata.db.path</span><span class="o">=</span><span class="s">${itdastream.base.data.dir}/metadata-rocksdb</span>
+</code></pre></div>
+<p>Changing <code>itdastream.base.data.dir</code> relocates every dependent path at once.</p>
+<hr />
+<h2 id="service-settings-common">Service Settings (Common)</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.kafka.port</code></td>
+<td><code>9092</code></td>
+<td>TCP port on which the broker accepts Kafka wire-protocol connections from producers, consumers, and admin clients. The public, client-facing port.</td>
+</tr>
+<tr>
+<td><code>itdastream.kafka.bind.host</code></td>
+<td><code>0.0.0.0</code></td>
+<td>Network interface the Kafka listener binds to. <code>0.0.0.0</code> binds all interfaces; set a specific IP to restrict it.</td>
+</tr>
+<tr>
+<td><code>itdastream.advertised.host</code></td>
+<td><code>localhost</code></td>
+<td>Hostname/IP advertised back to clients in metadata responses so they know where to reconnect. Set to a reachable address behind Docker/NAT/load balancers.</td>
+</tr>
+<tr>
+<td><code>itdastream.cluster.id</code></td>
+<td><code>itdastream-cluster</code></td>
+<td>Logical name of the cluster; all brokers in the same logical cluster share this value.</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.id.stateless</code></td>
+<td><code>true</code></td>
+<td>When <code>true</code>, the broker derives its numeric ID from <code>hash(localIp:port)</code> on its <strong>first</strong> start and records it in <code>itdastream.broker.id.file</code>; later starts reuse the recorded ID even if the IP changed (every local store — IAM, KMS, metadata — is keyed by the ID). When <code>false</code>, the fixed <code>itdastream.broker.id</code> is used.</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.id.file</code></td>
+<td><code>${itdastream.base.data.dir}/broker-id</code></td>
+<td>Where a stateless broker records its generated ID. Keep it with the data directory; deleting it makes the next start derive a new ID and stop using the stores of the old one.</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.id</code></td>
+<td><code>1</code></td>
+<td>Explicit numeric broker ID, used only when <code>itdastream.broker.id.stateless=false</code>. Must be unique across the cluster.</td>
+</tr>
+<tr>
+<td><code>itdastream.base.data.dir</code></td>
+<td><code>./data</code></td>
+<td>Root directory for all local on-disk state. Other path properties default to subdirectories under it. Relative paths resolve against the process working directory.</td>
+</tr>
+<tr>
+<td><code>itdastream.metadata.db.path</code></td>
+<td><code>${itdastream.base.data.dir}/metadata-rocksdb</code></td>
+<td>RocksDB store directory for cluster metadata (topics, partitions, offsets, producer IDs, transaction state). Local to each broker.</td>
+</tr>
+<tr>
+<td><code>itdastream.cleanup.history.path</code></td>
+<td><code>${itdastream.base.data.dir}/cleanup-history</code></td>
+<td>RocksDB store directory recording log-retention cleanup history (which segments were deleted and when) for auditing.</td>
+</tr>
+<tr>
+<td><code>itdastream.kms.db.path</code></td>
+<td><code>${itdastream.base.data.dir}/kms-rocksdb</code></td>
+<td>RocksDB store directory for the cluster KMS (encrypted KEKs/DEKs). Followers overwrite it from the leader's snapshot during bootstrap. Protect this directory.</td>
+</tr>
+<tr>
+<td><code>itdastream.metrics.db.path</code></td>
+<td><code>${itdastream.base.data.dir}/metrics-rocksdb</code></td>
+<td>RocksDB store directory for collected broker/topic metrics time series shown in the Admin UI.</td>
+</tr>
+<tr>
+<td><code>itdastream.metrics.retention.days</code></td>
+<td><code>7</code></td>
+<td>How many days of metrics history to keep in the metrics store before older points are pruned.</td>
+</tr>
+<tr>
+<td><code>itdastream.nio.port</code></td>
+<td><code>9000</code></td>
+<td>TCP port for the internal NIO protocol used for broker-to-broker communication (control plane, KMS/IAM sync, internal data forwarding). Not for Kafka clients.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="broker-specific-settings">Broker Specific Settings</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.broker.net.num.acceptors</code></td>
+<td><code>1</code></td>
+<td>Number of acceptor threads that accept new inbound socket connections on the Kafka listener. <code>1</code> suffices for most workloads.</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.net.concurrency</code></td>
+<td><code>3</code></td>
+<td>Number of processor/selector threads handling network I/O on the client-facing NIO server. Increase for higher connection/throughput parallelism.</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.net.request.queue.size</code></td>
+<td><code>500</code></td>
+<td>Maximum number of decoded requests buffered between the network layer and the worker handler pool. Acts as backpressure.</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.net.max.request.bytes</code></td>
+<td><code>104857600</code></td>
+<td>Largest Kafka request read from a client connection, in bytes (100 MiB). A request announcing a larger size closes the connection before any buffer is allocated, so a corrupt length prefix cannot exhaust memory. Raise only if producers send batches larger than this (their <code>max.request.size</code>).</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.worker.concurrency</code></td>
+<td><code>8</code></td>
+<td>Number of worker threads executing request business logic (produce/fetch/admin). The main request-processing parallelism knob.</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.init.timeout.ms</code></td>
+<td><code>60000</code></td>
+<td>Maximum time (ms) the broker waits during startup for cluster initialization (controller/KMS/IAM sync) before giving up.</td>
+</tr>
+<tr>
+<td><code>itdastream.network.compression.type</code></td>
+<td><code>SNAPPY</code></td>
+<td>Compression codec on the internal broker-to-broker protocol. Allowed: <code>SNAPPY</code> or <code>NONE</code>. Does not affect client-side Kafka message compression.</td>
+</tr>
+<tr>
+<td><code>itdastream.topic.auto.create</code></td>
+<td><code>true</code></td>
+<td>When <code>true</code>, producing to or fetching from a non-existent topic auto-creates it (using <code>itdastream.topic.default.partitions</code>); when <code>false</code>, topics must be created explicitly.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="storage-engine-settings">Storage Engine Settings</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.storage.engine.type</code></td>
+<td><code>s3</code></td>
+<td>Storage backend for partition log data. <code>s3</code> is object-storage backed (S3 or any S3-compatible store such as MinIO).</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.write.buffer.bytes</code></td>
+<td><code>16777216</code></td>
+<td>Size (bytes, 16 MiB) of the in-memory write buffer that accumulates produced records before flushing toward storage.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.segment.max.size</code></td>
+<td><code>16777216</code></td>
+<td>Maximum size (bytes, 16 MiB) a log segment accumulates before it is closed and uploaded to S3 as an object.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.read.cache.max.bytes</code></td>
+<td><code>268435456</code></td>
+<td>Maximum heap (bytes, 256 MiB) used by the per-broker read cache holding recently read segment data, to serve fetches without re-downloading from S3.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.flush.timeout.ms</code></td>
+<td><code>300000</code></td>
+<td>Maximum age (ms, 5 min) before an in-progress segment is flushed/uploaded to S3 even if it has not reached <code>segment.max.size</code>. Measured from the segment's oldest record (not the last append), so a topic receiving a steady trickle is flushed too. Bounds the <code>acks=1</code> exposure window.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.write.flush.interval.ms</code></td>
+<td><code>5000</code></td>
+<td>Interval (ms) at which the in-memory write buffer is flushed downstream regardless of fill level.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="object-storage-backend-settings-s3">Object Storage Backend Settings (S3)</h3>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.storage.s3.endpoint.url</code></td>
+<td><code>http://localhost:9000</code></td>
+<td>S3 (or S3-compatible) service endpoint URL. For real AWS S3 leave blank/region-derived; for MinIO set the explicit URL.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.bucket.name</code></td>
+<td><code>itdastream-data</code></td>
+<td>Name of the S3 bucket where all partition log segments/objects are stored. Must be writable with the credentials below.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.region.id</code></td>
+<td><code>us-east-1</code></td>
+<td>S3 region identifier used when building the client and signing requests.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.access.key.id</code></td>
+<td><code>any-access-key</code></td>
+<td>Access key ID for authenticating to the S3 endpoint. Treat as a secret; prefer supplying via environment variable.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.secret.access.key</code></td>
+<td><code>any-secret-key</code></td>
+<td>Secret access key paired with the access key ID. Treat as a secret; prefer an environment variable over committing a real value.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.prefix</code></td>
+<td><em>(empty)</em></td>
+<td>Optional key prefix prepended to every object key, letting multiple clusters/tenants share one bucket. Empty means objects are written at the bucket root.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.path.style.access</code></td>
+<td><code>true</code></td>
+<td>When <code>true</code>, use path-style addressing (<code>http://endpoint/bucket/key</code>). Required for most S3-compatible stores like MinIO; usually <code>false</code> for real AWS S3.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.staging.path</code></td>
+<td><code>${itdastream.base.data.dir}/s3-staging</code></td>
+<td>Local staging directory for segment objects before/during upload to S3. Needs enough disk to hold in-flight segments.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.staging.encrypt</code></td>
+<td><code>true</code></td>
+<td>When <code>true</code>, data written to the local staging directory is envelope-encrypted at rest before staging, so plaintext is never persisted to local disk.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.staging.sync</code></td>
+<td><code>true</code></td>
+<td>fsync the staging WAL before an <code>acks=1</code> produce is acknowledged, so it survives a power loss as well as a process crash. Concurrent producers share one fsync. See <a href="../durability/">Durability</a>.</td>
+</tr>
+<tr>
+<td><code>itdastream.produce.acks.all.linger.ms</code></td>
+<td><code>50</code></td>
+<td>An <code>acks=all</code> produce is acknowledged once its batch is in object storage; this is how long the flush waits to collect more batches for the partition into the same upload.</td>
+</tr>
+<tr>
+<td><code>itdastream.produce.leader.check.enabled</code></td>
+<td><code>true</code></td>
+<td>Answer <code>NOT_LEADER_OR_FOLLOWER</code> to a produce for a partition this broker does not lead, so two brokers never write one partition.</td>
+</tr>
+<tr>
+<td><code>itdastream.produce.serving.cache.ttl.ms</code></td>
+<td><code>1000</code></td>
+<td>How long (ms) the produce path reuses the list of serving brokers it read from ZooKeeper when deciding whether this broker leads a partition. Lower notices a leadership move sooner at the cost of more ZooKeeper reads; <code>0</code> reads it on every produce request.</td>
+</tr>
+<tr>
+<td><code>itdastream.metadata.storage</code></td>
+<td><code>bucket</code></td>
+<td>Where the log's metadata (segment list, committed offsets, topics, schemas, job definitions) is kept. <code>bucket</code>: next to the log, so another cluster can serve the bucket (<a href="../disaster-recovery/">Disaster Recovery</a>). <code>zookeeper</code>: the previous layout.</td>
+</tr>
+<tr>
+<td><code>itdastream.cluster.mode</code></td>
+<td><code>active</code></td>
+<td><code>standby</code> starts a recovery cluster that serves a replica bucket read-only until it is promoted. Only seeds the cluster-wide mode on the cluster's first start.</td>
+</tr>
+<tr>
+<td><code>itdastream.standby.refresh.interval.ms</code></td>
+<td><code>5000</code></td>
+<td>How often a standby re-reads its replica for newly replicated topics and segments.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="storage-maintenance-settings">Storage Maintenance Settings</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.storage.log.retention.ms</code></td>
+<td><code>604800000</code></td>
+<td>How long (ms, 7 days) partition log data is retained before being eligible for deletion by the cleanup task. <code>-1</code> (or any value ≤ 0) keeps it forever.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.cleanup.interval.ms</code></td>
+<td><code>3600000</code></td>
+<td>How often (ms, 1 hour) the background retention/cleanup task runs to find and delete logs older than the retention window.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.cleanup.history.retention.ms</code></td>
+<td><code>15552000000</code></td>
+<td>How long (ms, ~180 days) entries in the cleanup-history store are kept before being purged.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="cluster-coordination-settings-zookeeper">Cluster Coordination Settings (ZooKeeper)</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.zookeeper.server.list</code></td>
+<td><code>localhost:2181</code></td>
+<td>ZooKeeper connection string for cluster coordination (controller election, broker registration, sync signaling). Comma-separated <code>host:port</code> list.</td>
+</tr>
+<tr>
+<td><code>itdastream.zookeeper.root.path</code></td>
+<td><code>/itdastream</code></td>
+<td>Root znode path under which all of this cluster's ZooKeeper nodes are created. Lets multiple clusters share one ensemble.</td>
+</tr>
+<tr>
+<td><code>itdastream.zookeeper.session.timeout.ms</code></td>
+<td><code>30000</code></td>
+<td>ZooKeeper session timeout (ms): max time without a heartbeat before the session expires and re-election is triggered.</td>
+</tr>
+<tr>
+<td><code>itdastream.zookeeper.connection.timeout.ms</code></td>
+<td><code>10000</code></td>
+<td>Max time (ms) to wait when establishing the initial TCP connection to ZooKeeper before failing.</td>
+</tr>
+<tr>
+<td><code>itdastream.zookeeper.retry.base.sleep.ms</code></td>
+<td><code>1000</code></td>
+<td>Initial backoff (ms) between retries in the Curator exponential-backoff retry policy.</td>
+</tr>
+<tr>
+<td><code>itdastream.zookeeper.retry.max.retries</code></td>
+<td><code>3</code></td>
+<td>Number of times a ZooKeeper operation is retried before giving up.</td>
+</tr>
+<tr>
+<td><code>itdastream.zookeeper.status.probe.timeout.ms</code></td>
+<td><code>2000</code></td>
+<td>Timeout (ms) for one ZooKeeper server's <code>srvr</code> status probe on the admin console's <a href="../cluster-topology/">Cluster Topology</a> page. A server that does not answer in time is shown Down. Keep <code>srvr</code> in the ensemble's <code>4lw.commands.whitelist</code> (it is there by default) and add <code>conf</code> (then restart that ZooKeeper server — the whitelist is read only at startup) so the page can show each server's id and warn about a duplicate <code>myid</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="security-key-management-settings">Security &amp; Key Management Settings</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.security.kms.type</code></td>
+<td><code>cluster</code></td>
+<td>KMS implementation. <code>cluster</code> uses the built-in distributed KMS: key material in the KMS RocksDB store, coordinated across brokers via ZooKeeper (leader holds the authoritative copy).</td>
+</tr>
+<tr>
+<td><code>itdastream.kms.master.key.env</code></td>
+<td><code>ITDASTREAM_MASTER_KEY</code></td>
+<td>Name of the OS environment variable that supplies the Master Encryption Key (root secret). The key is read from this env var at startup and is never stored in the file.</td>
+</tr>
+<tr>
+<td><code>itdastream.kms.default.key.id</code></td>
+<td><code>default</code></td>
+<td>Identifier of the default encryption key used to envelope-encrypt objects/segments written to S3 (and staging) when no per-resource key is specified.</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.socket.enabled</code></td>
+<td><code>true</code></td>
+<td>Whether the broker exposes the local Unix-domain admin recovery socket used by <code>bin/itdastream-cli.sh</code> (<code>ping</code>, <code>iam:reset-password</code>). Authentication is the socket's mode <code>600</code>; it is never exposed on the network. See <a href="../admin-password-recovery/">Admin Password Recovery</a>.</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.socket.path</code></td>
+<td><code>${itdastream.base.data.dir}/admin.sock</code></td>
+<td>Filesystem path of the recovery socket. Must be on a local filesystem that supports Unix domain sockets. Recreated on every broker start.</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.socket.marker.file</code></td>
+<td><code>broker.socket</code></td>
+<td>Name of the file under <code>&lt;itdastream.home&gt;/bin</code> where the broker writes the socket path it actually bound to; <code>bin/itdastream-cli.sh</code> prefers it over re-deriving the path from this file. Removed on shutdown.</td>
+</tr>
+<tr>
+<td><code>itdastream.iam.audit.dir</code></td>
+<td><code>${itdastream.base.data.dir}/iam-audit</code></td>
+<td>Directory holding the append-only audit log of admin-socket operations (<code>reset.log</code>, mode <code>600</code>).</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.socket.forward.timeout.ms</code></td>
+<td><code>15000</code></td>
+<td>How long a follower waits for the leader to apply a CLI password reset it forwarded. On timeout the CLI exits <code>1</code> and says the password was NOT changed; the leader discards a forwarded reset that reaches it after a third of this.</td>
+</tr>
+<tr>
+<td><code>itdastream.sasl.enabled</code></td>
+<td><code>false</code></td>
+<td>When <code>true</code>, enable SASL authentication for Kafka clients — <code>PLAIN</code> always, and <code>OAUTHBEARER</code> as well while an identity provider is configured (see <a href="../sso/">Single Sign-On</a>). When <code>false</code>, the listener is unauthenticated. Combine with <code>itdastream.ssl.enabled</code> for SASL_SSL.</td>
+</tr>
+<tr>
+<td><code>itdastream.ssl.enabled</code></td>
+<td><code>false</code></td>
+<td>When <code>true</code>, wrap the Kafka listener in TLS (clients use <code>security.protocol=SSL</code>, or SASL_SSL when combined with SASL). Requires the keystore properties below.</td>
+</tr>
+<tr>
+<td><code>itdastream.ssl.protocol</code></td>
+<td><code>TLSv1.3</code></td>
+<td>TLS protocol version for the SSL listener (e.g. <code>TLSv1.3</code>, <code>TLSv1.2</code>). Only takes effect when <code>itdastream.ssl.enabled=true</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="authentication-password-storage">Authentication — Password Storage</h3>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.auth.password.hash.iterations</code></td>
+<td><code>600000</code></td>
+<td>PBKDF2-HMAC-SHA256 iterations used when a local password is written. Passwords used to be kept as the plaintext itself; stored plaintext still verifies and is rewritten on its owner's next successful login, so nobody is locked out. The count travels with each stored hash, so raising this does <strong>not</strong> invalidate existing passwords.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="single-sign-on-oidc-saml-ldap">Single Sign-On (OIDC / SAML / LDAP)</h3>
+<p>Every setting below can also be managed from the <strong>admin console under Single
+Sign-On</strong>, which stores it with the IAM state and applies it on every broker with
+no restart. <strong>Stored settings win over this file</strong>: the file brings a cluster up,
+and the console is how it is changed afterwards — if the file won, a console change
+would be reverted by the next restart, silently. See <a href="../sso/">Single Sign-On</a>.</p>
+<h4 id="identity-mapping-all-three-providers">Identity mapping (all three providers)</h4>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.sso.group.mappings</code></td>
+<td>(empty)</td>
+<td><code>idpGroup:localGroup</code> pairs, comma-separated. Empty means provider group names are used as they are. <strong>Once set the mapping is exhaustive</strong> — a group not named here is dropped, so creating a group at the provider cannot grant access on this cluster by itself.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.allow.unmapped.groups</code></td>
+<td><code>false</code></td>
+<td>Whether an identity whose groups all map to nothing may still authenticate. Off deliberately: such a session has no policies and is denied every action, so admitting it produces a client that connects and then fails every produce and fetch. The directory login endpoint reports that case as <code>403</code>, separately from a wrong password's <code>401</code>.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.federated.session.seconds</code></td>
+<td><code>3600</code></td>
+<td>Lifetime of a federated session. It bounds how long access outlives a revocation at the provider, which this cluster is not told about. No refresh token is issued for a federated session for the same reason.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="openid-connect">OpenID Connect</h4>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.sso.oidc.enabled</code></td>
+<td><code>false</code></td>
+<td>Enable the OIDC provider. Also what makes <code>OAUTHBEARER</code> appear in the SASL handshake.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.oidc.issuer</code></td>
+<td>(empty)</td>
+<td>Issuer URL. Endpoints and the signing key set are read from its discovery document, so they are not configured individually.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.oidc.client.id</code></td>
+<td>(empty)</td>
+<td>Client id registered at the provider.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.oidc.client.secret</code></td>
+<td>(empty)</td>
+<td>Client secret. Credential — never read back by the console.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.oidc.redirect.uri</code></td>
+<td><code>http://localhost:9090/admin/auth/sso/oidc/callback</code></td>
+<td>Must match the redirect URI registered at the provider exactly, and must be the address browsers reach — the load balancer's, not one broker's.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.oidc.scopes</code></td>
+<td><code>openid profile email</code></td>
+<td>Scopes requested. Deliberately excludes <code>groups</code>: it is not a standard scope, and a provider that does not define it rejects the whole authorization request with <code>invalid_scope</code>.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.oidc.username.claim</code></td>
+<td><code>preferred_username</code></td>
+<td>Claim holding the login name.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.oidc.groups.claim</code></td>
+<td><code>groups</code></td>
+<td>Claim holding group membership. The provider must be configured to include it.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.oidc.audience</code></td>
+<td>(empty)</td>
+<td>Expected audience. Empty falls back to the client id. A token issued for another application is refused even though it is genuine and correctly signed.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="saml-20">SAML 2.0</h4>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.sso.saml.enabled</code></td>
+<td><code>false</code></td>
+<td>Enable the SAML provider, for the console. A SAML assertion is refused on the Kafka plane by design — it may be used once, and a Kafka client authenticates on every connection it opens.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.saml.idp.entity.id</code></td>
+<td>(empty)</td>
+<td>Identity provider entity ID. Read automatically when the provider's metadata is imported from the console.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.saml.idp.sso.url</code></td>
+<td>(empty)</td>
+<td>IdP single sign-on URL.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.saml.idp.certificate</code></td>
+<td>(empty)</td>
+<td>Base64 IdP signing certificate. Every assertion's signature is verified against it.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.saml.sp.entity.id</code></td>
+<td><code>itdastream</code></td>
+<td>This cluster's entity ID, as it appears in the SP metadata the provider imports.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.saml.sp.acs.url</code></td>
+<td><code>http://localhost:9090/admin/auth/sso/saml/acs</code></td>
+<td>Assertion consumer URL. As with the OIDC redirect, this must be the address browsers reach.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.saml.nameid.format</code></td>
+<td>(empty)</td>
+<td>Requested NameID format. Empty omits the request entirely and lets the provider issue what it is configured for — naming one breaks more integrations than it fixes.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.saml.sign.requests</code></td>
+<td><code>false</code></td>
+<td>Sign authentication requests. Needs an SP keypair, generated from the console; re-import the SP metadata at the provider afterwards so it picks up the certificate.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.saml.username.attribute</code></td>
+<td><code>uid</code></td>
+<td>Assertion attribute holding the login name.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.saml.groups.attribute</code></td>
+<td><code>groups</code></td>
+<td>Assertion attribute holding group membership.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="ldap-active-directory">LDAP / Active Directory</h4>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.sso.ldap.enabled</code></td>
+<td><code>false</code></td>
+<td>Enable the directory provider. With it on, a directory password works on the console login form and in the SASL/PLAIN password field.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.ldap.url</code></td>
+<td><code>ldap://ldap.example.com:389</code></td>
+<td>Directory URL. Use <code>ldaps://</code> or enable StartTLS — otherwise the bind password crosses the network in the clear.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.ldap.bind.dn</code></td>
+<td>(empty)</td>
+<td>Service account that searches for user entries. Authentication is search then bind: the user's DN cannot be constructed, since Active Directory puts people under <code>CN=John Doe,OU=Staff,…</code> where neither component is the login name.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.ldap.bind.password</code></td>
+<td>(empty)</td>
+<td>Service account password. Credential.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.ldap.user.base.dn</code></td>
+<td>(empty)</td>
+<td>Subtree searched for user entries.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.ldap.user.filter</code></td>
+<td><code>(uid={0})</code></td>
+<td>Filter locating the user; <code>{0}</code> is the login name, escaped per RFC 4515 before substitution. Active Directory usually wants <code>(sAMAccountName={0})</code>.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.ldap.group.base.dn</code></td>
+<td>(empty)</td>
+<td>Subtree searched for groups.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.ldap.group.filter</code></td>
+<td><code>(member={0})</code></td>
+<td>Filter locating groups containing the user; <code>{0}</code> is the user's DN. Membership is read both from this search <strong>and</strong> from the user's <code>memberOf</code>, because directories disagree about which side records it.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.ldap.group.name.attribute</code></td>
+<td><code>cn</code></td>
+<td>Attribute holding the group name.</td>
+</tr>
+<tr>
+<td><code>itdastream.sso.ldap.starttls</code></td>
+<td><code>false</code></td>
+<td>Upgrade a plain <code>ldap://</code> connection with StartTLS.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ssltls-keystore-properties-optional">SSL/TLS Keystore Properties (optional)</h3>
+<p>These are commented out by default (plaintext mode). Set them when
+<code>itdastream.ssl.enabled=true</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.ssl.keystore.path</code> <em>(optional)</em></td>
+<td><em>(unset)</em></td>
+<td>Path to the JKS keystore holding the server's TLS certificate and private key. Required when SSL is enabled.</td>
+</tr>
+<tr>
+<td><code>itdastream.ssl.keystore.password</code> <em>(optional)</em></td>
+<td><em>(unset)</em></td>
+<td>Password to open/unlock the JKS keystore file. Required when SSL is enabled and a keystore is configured.</td>
+</tr>
+<tr>
+<td><code>itdastream.ssl.key.password</code> <em>(optional)</em></td>
+<td><em>(unset)</em></td>
+<td>Password protecting the private key entry inside the keystore (may differ from the keystore password).</td>
+</tr>
+<tr>
+<td><code>itdastream.ssl.truststore.path</code> <em>(optional)</em></td>
+<td><em>(unset)</em></td>
+<td>Path to a JKS truststore of trusted client CA certificates, used only for mutual TLS. Omit if client-certificate auth is not required.</td>
+</tr>
+<tr>
+<td><code>itdastream.ssl.truststore.password</code> <em>(optional)</em></td>
+<td><em>(unset)</em></td>
+<td>Password to open the truststore. Only needed when a truststore (mutual TLS) is configured.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="control-center-admin-ui-settings">Control Center (Admin UI) Settings</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.admin.ui.port</code></td>
+<td><code>8080</code></td>
+<td>HTTP port for the Admin UI / Control Center (REST API + web console). Separate from the Kafka and internal NIO ports.</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.ui.static.path</code></td>
+<td><code>admin-ui</code></td>
+<td>Directory from which the Admin UI's static web assets (HTML/JS/CSS) are served. Change only if you relocate the bundled assets.</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.ui.refresh.interval.ms</code></td>
+<td><code>30000</code></td>
+<td>How often (ms, 30s) the Admin UI front-end auto-refreshes its charts/metrics views. Delivered to the UI to drive its polling cadence.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="logging-settings">Logging Settings</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.log.mode</code></td>
+<td><code>ASYNC_FILE</code></td>
+<td>Logging output mode. <code>ASYNC_FILE</code>: asynchronous appender writing log files on disk under <code>itdastream.log.path</code>. <code>RING_BUFFER</code>: in-memory ring buffer optimized for low-overhead real-time tailing.</td>
+</tr>
+<tr>
+<td><code>itdastream.log.path</code></td>
+<td><code>${itdastream.base.data.dir}/logs</code></td>
+<td>Directory where the broker writes its system log files when <code>log.mode=ASYNC_FILE</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="operational-tuning">Operational Tuning</h2>
+<h3 id="internal-nio-broker-to-broker">Internal NIO (Broker-to-Broker)</h3>
+<p>Tuning for the internal control/data protocol between brokers
+(<code>itdastream.nio.port</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.internal.nio.worker.threads</code></td>
+<td><code>32</code></td>
+<td>Number of worker threads servicing internal NIO connections.</td>
+</tr>
+<tr>
+<td><code>itdastream.internal.nio.connect.timeout.ms</code></td>
+<td><code>5000</code></td>
+<td>Max time (ms) to establish an outbound TCP connection to a peer broker before failing.</td>
+</tr>
+<tr>
+<td><code>itdastream.internal.nio.read.timeout.ms</code></td>
+<td><code>30000</code></td>
+<td>Max time (ms) to wait for a response/read on an internal NIO request before timing out.</td>
+</tr>
+<tr>
+<td><code>itdastream.internal.nio.socket.timeout.ms</code></td>
+<td><code>30000</code></td>
+<td>Underlying socket read (<code>SO_TIMEOUT</code>) timeout (ms) for internal NIO connections.</td>
+</tr>
+<tr>
+<td><code>itdastream.internal.nio.max.frame.bytes</code></td>
+<td><code>10485760</code></td>
+<td>Maximum allowed size (bytes, 10 MiB) of a single internal NIO protocol frame; larger frames are rejected.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="admin-server">Admin Server</h3>
+<p>Tuning for the Admin UI / REST HTTP server.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.admin.executor.threads</code></td>
+<td><code>16</code></td>
+<td>Thread-pool size for executing admin request handler logic.</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.net.worker.threads</code></td>
+<td><code>4</code></td>
+<td>Number of network (Netty) worker threads handling admin HTTP I/O.</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.streaming.kill.wait.ms</code></td>
+<td><code>15000</code></td>
+<td>How long <code>DELETE /admin/streaming/jobs/{id}</code> (Kill) waits for every broker to stop the job's executor threads before answering (milliseconds). The response says <code>"stopped": true</code> once all have stopped.</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.http.max.content.length</code></td>
+<td><code>67108864</code></td>
+<td>Maximum accepted HTTP request body size (bytes, 64 MiB) for admin endpoints; larger requests are rejected. Sized to accept streaming-job dependency JAR uploads (<code>POST /admin/deps</code>); the Netty aggregator only buffers bytes actually sent, so a large cap is free for small requests.</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.cors.max.age.seconds</code></td>
+<td><code>86400</code></td>
+<td>Value (seconds, 24h) sent in the CORS <code>Access-Control-Max-Age</code> header, telling browsers how long to cache a preflight result.</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.cleanup.history.max.records</code></td>
+<td><code>50</code></td>
+<td>Maximum number of cleanup-history records returned/retained for display by admin cleanup-history endpoints.</td>
+</tr>
+<tr>
+<td><code>itdastream.admin.monitoring.default.window.ms</code></td>
+<td><code>3600000</code></td>
+<td>Default time window (ms, 1 hour) used by admin monitoring endpoints when a caller does not specify one.</td>
+</tr>
+<tr>
+<td><code>itdastream.topic.default.partitions</code></td>
+<td><code>10</code></td>
+<td>Default partition count applied when a topic is created without an explicit count (including auto-created topics).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="metrics">Metrics</h3>
+<p>Collection and retention scheduling for the metrics subsystem.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.metrics.collector.connect.timeout.ms</code></td>
+<td><code>2000</code></td>
+<td>Connect timeout (ms) when the metrics collector reaches out to peer brokers to pull their metrics.</td>
+</tr>
+<tr>
+<td><code>itdastream.metrics.collector.read.timeout.ms</code></td>
+<td><code>5000</code></td>
+<td>Read timeout (ms) for the metrics collector's per-broker metrics fetch.</td>
+</tr>
+<tr>
+<td><code>itdastream.metrics.collector.initial.delay.ms</code></td>
+<td><code>10000</code></td>
+<td>Delay (ms, 10s) after startup before the first metrics collection run.</td>
+</tr>
+<tr>
+<td><code>itdastream.metrics.collector.interval.ms</code></td>
+<td><code>30000</code></td>
+<td>Period (ms, 30s) between successive metrics collection runs.</td>
+</tr>
+<tr>
+<td><code>itdastream.metrics.retention.initial.delay.hours</code></td>
+<td><code>1</code></td>
+<td>Delay (hours) after startup before the first metrics-retention (pruning) run.</td>
+</tr>
+<tr>
+<td><code>itdastream.metrics.retention.interval.hours</code></td>
+<td><code>6</code></td>
+<td>Period (hours) between metrics-retention runs that prune points older than <code>itdastream.metrics.retention.days</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="cluster-coordination">Cluster Coordination</h3>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.internal.kms.iam.sync.timeout.ms</code></td>
+<td><code>10000</code></td>
+<td>Timeout (ms) for an internal KMS/IAM state-sync request between brokers (follower pulling authoritative state from the leader).</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.controller.poll.interval.ms</code></td>
+<td><code>1000</code></td>
+<td>How often (ms, 1s) a broker polls ZooKeeper for controller/leadership changes during its controller-watch loop.</td>
+</tr>
+<tr>
+<td><code>itdastream.group.coordinator.join.default.timeout.ms</code></td>
+<td><code>30000</code></td>
+<td>Default JoinGroup rebalance timeout (ms, 30s) for the consumer group coordinator when a client does not supply one.</td>
+</tr>
+<tr>
+<td><code>itdastream.group.coordinator.sync.timeout.ms</code></td>
+<td><code>30000</code></td>
+<td>SyncGroup timeout (ms, 30s): how long the coordinator waits for the group leader to send the partition assignment.</td>
+</tr>
+<tr>
+<td><code>itdastream.cluster.bootstrap.fetch.max.retries</code></td>
+<td><code>30</code></td>
+<td>Number of fetch attempts for the mandatory KMS/IAM bootstrap pull on non-leader startup. Exhausting the budget exits with code 1 so the supervisor restarts the broker.</td>
+</tr>
+<tr>
+<td><code>itdastream.cluster.bootstrap.fetch.retry.delay.ms</code></td>
+<td><code>1000</code></td>
+<td>Wait (ms) between bootstrap fetch attempts.</td>
+</tr>
+<tr>
+<td><code>itdastream.cluster.sync.signal.write.max.retries</code></td>
+<td><code>5</code></td>
+<td>Number of attempts for the leader-side <code>/sync-signal</code> write, so a transient ZK glitch during key rotation or IAM mutation does not drop the notification.</td>
+</tr>
+<tr>
+<td><code>itdastream.cluster.sync.signal.write.retry.delay.ms</code></td>
+<td><code>500</code></td>
+<td>Wait (ms) between <code>/sync-signal</code> write attempts.</td>
+</tr>
+<tr>
+<td><code>itdastream.cluster.periodic.self.sync.interval.ms</code></td>
+<td><code>300000</code></td>
+<td>Non-leader periodic self-check sync (ms) as a backstop for any missed <code>/sync-signal</code> notification. <code>0</code> disables.</td>
+</tr>
+<tr>
+<td><code>itdastream.coordinator.leader.deference.ms</code></td>
+<td><code>3000</code></td>
+<td>Sticky-leader startup deference window (ms): a non-incumbent broker waits this long before joining the election if the previous leader is still alive. <code>0</code> disables.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="s3-storage-timeouts">S3 Storage Timeouts</h3>
+<p>HTTP client timeouts for the S3 object-storage client.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.storage.s3.connection.timeout.ms</code></td>
+<td><code>120000</code></td>
+<td>Max time (ms, 120s) to establish a TCP connection to the S3 endpoint.</td>
+</tr>
+<tr>
+<td><code>itdastream.storage.s3.socket.timeout.ms</code></td>
+<td><code>120000</code></td>
+<td>Max idle time (ms, 120s) on an established socket waiting for data. Raise for slow/distant object stores or large objects.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="timer">Timer</h3>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.timer.scheduler.threads</code></td>
+<td><code>2</code></td>
+<td>Number of threads in the broker's internal scheduled-timer pool used to run periodic/delayed background tasks.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="streaming-engine-settings">Streaming Engine Settings</h2>
+<p>Broker-level <strong>defaults</strong> for streaming jobs (Kafka → Iceberg / multi-sink). A per-job
+spec — submitted through the Admin UI or the <a href="../streaming-sdk/">SDK</a> — overrides any
+value it sets explicitly. See <a href="../streaming/">Streaming Overview</a> and
+<a href="../streaming-operations/">Operations &amp; Tuning</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.streaming.reconcile.interval.ms</code></td>
+<td><code>5000</code></td>
+<td>How often (ms) the streaming reconciler runs on each broker: the controller recomputes per-broker thread assignments and every broker converges its running executor threads to its assignment. Lower reacts faster to job/membership changes at the cost of more ZooKeeper reads.</td>
+</tr>
+<tr>
+<td><code>itdastream.streaming.exchange.prefix</code></td>
+<td><code>streaming/exchange</code></td>
+<td>S3 key prefix under the broker's storage bucket where streaming checkpoint state (Kafka offset snapshots) is persisted by the ExchangeManager. Layout: <code>&lt;prefix&gt;/&lt;jobId&gt;/cp/&lt;checkpointId&gt;/…</code>. A reassigned worker restores from here.</td>
+</tr>
+<tr>
+<td><code>itdastream.streaming.commit.interval.ms</code></td>
+<td><code>10000</code></td>
+<td>Default sink commit interval (ms). For transactional sinks (Iceberg/JDBC) this is the exactly-once checkpoint cadence: the sink commit and the Kafka offset commit are aligned at this interval. Lower means lower latency but more, smaller Iceberg snapshots.</td>
+</tr>
+<tr>
+<td><code>itdastream.streaming.checkpoint.interval.ms</code></td>
+<td><code>10000</code></td>
+<td>Default checkpoint barrier interval (ms) used by the controller's checkpoint coordinator and by the executor's self-checkpoint fallback. Usually equal to the commit interval.</td>
+</tr>
+<tr>
+<td><code>itdastream.streaming.commit.row.threshold</code></td>
+<td><code>10000</code></td>
+<td>Row-count threshold that also triggers an Iceberg commit, in addition to the time-based interval. Bounds the number of rows buffered per commit. Unit: rows.</td>
+</tr>
+<tr>
+<td><code>itdastream.streaming.source.poll.timeout.ms</code></td>
+<td><code>100</code></td>
+<td>Kafka consumer poll timeout (ms) inside the streaming poll loop. Short polls keep the loop responsive to checkpoint barriers.</td>
+</tr>
+<tr>
+<td><code>itdastream.streaming.progress.log.interval.ms</code></td>
+<td><code>30000</code></td>
+<td>How often (ms) a running streaming executor logs progress (records processed).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="single-committer-for-append-only-iceberg-sinks">Single-Committer for Append-Only Iceberg Sinks</h3>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.streaming.iceberg.coordinated.commit.enabled</code></td>
+<td><code>true</code></td>
+<td>When <code>true</code>, an append-only Iceberg sink (no upsert keys) runs in <strong>coordinated</strong> mode: each broker only writes and drains its Parquet data files at the checkpoint barrier, and the controller performs <strong>one</strong> atomic Iceberg commit aggregating every broker's files for that checkpoint. Because only the controller commits a given table, parallelism &gt; 1 never triggers a concurrent-writer <code>CommitFailedException</code>. Set <code>false</code> to fall back to per-broker self-commit (each broker commits its own files, which can conflict at high parallelism). Upsert sinks always use the per-broker path.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="no-code-auto-sink-ingestion-time-column">No-Code Auto-Sink Ingestion-Time Column</h3>
+<p>Applies <strong>only</strong> to the no-code auto-sink path — a job that sinks a topic straight into an
+Iceberg table with no MAP/FLATMAP user code (see
+<a href="../streaming-no-code/">No-Code Kafka to Iceberg</a>). On that path the incoming JSON/Avro
+records usually carry no event-time column, so the broker synthesises one (ingestion time)
+and the auto-created table can be hidden-partitioned by time. Custom jobs with transforms
+are never touched — their schema follows the user code exactly.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.streaming.autosink.ingest.ts.enabled</code></td>
+<td><code>true</code></td>
+<td>When <code>true</code>, the no-code auto-sink injects the synthetic ingestion-time column and hidden-partitions the auto-created table by it. Set <code>false</code> to write the data columns as-is, with no added column and an unpartitioned table.</td>
+</tr>
+<tr>
+<td><code>itdastream.streaming.autosink.ingest.ts.column</code></td>
+<td><code>_ingest_ts</code></td>
+<td>Name of the synthetic ingestion-time column. Chosen not to collide with user fields. Type: Iceberg <code>timestamptz</code> (microseconds, UTC), stamped once per micro-batch at write time.</td>
+</tr>
+<tr>
+<td><code>itdastream.streaming.autosink.ingest.ts.partition</code></td>
+<td><code>hour</code></td>
+<td>Iceberg partition transform applied to that column when the table is auto-created: <code>hour</code>, <code>day</code>, <code>month</code> or <code>year</code>. The hidden partition column is then named <code>&lt;column&gt;_&lt;transform&gt;</code> (e.g. <code>_ingest_ts_hour</code>).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="per-job-streaming-logs">Per-Job Streaming Logs</h3>
+<p>Each broker buffers the log lines of every streaming job it runs in memory and periodically
+flushes them to the object store under <code>&lt;prefix&gt;/&lt;jobId&gt;/broker-&lt;brokerId&gt;.log</code>. The Admin UI
+tails one job by merging every broker's flushed file (history, survives restarts) with the
+serving broker's live in-memory buffer. Applies to both user-submitted jobs and no-code
+auto-sink jobs — see <a href="../streaming-job-logs/">Job Logs, Kill &amp; Iceberg Sinks</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.streaming.joblogs.enabled</code></td>
+<td><code>true</code></td>
+<td>When <code>true</code>, capture and flush per-job logs. Set <code>false</code> to disable the job log viewer entirely; jobs still log to the broker's main log file.</td>
+</tr>
+<tr>
+<td><code>itdastream.streaming.joblogs.prefix</code></td>
+<td><code>jobLogs</code></td>
+<td>Object-store key prefix under which per-job log files are flushed.</td>
+</tr>
+<tr>
+<td><code>itdastream.streaming.joblogs.flush.interval.ms</code></td>
+<td><code>3000</code></td>
+<td>How often (ms) each broker flushes its in-memory per-job log buffers to the object store. Lower means fresher logs from remote brokers in the viewer, at the cost of more object-store writes. The serving broker's own lines are always live, with no lag.</td>
+</tr>
+<tr>
+<td><code>itdastream.streaming.joblogs.max.lines</code></td>
+<td><code>5000</code></td>
+<td>Maximum log lines retained in memory per job per broker (ring buffer). Also bounds the viewer window.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="iceberg-connector-settings">Iceberg Connector Settings</h2>
+<p>Cluster-level policy for the Iceberg connector, applied to <strong>every</strong> Iceberg connection
+unless that connection overrides it in its own properties (Admin UI → <strong>Connections</strong>).
+Per-connection settings always win. Full background in
+<a href="../iceberg-catalog-session/">Iceberg Catalog Sessions</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.iceberg.default.region</code></td>
+<td><code>us-east-1</code></td>
+<td>AWS region used whenever one is not otherwise specified — for S3 data access and Glue SigV4 signing alike. The AWS SDK refuses to build a client without a region, so this is the last-resort value.</td>
+</tr>
+<tr>
+<td><code>itdastream.iceberg.default.format.version</code></td>
+<td><code>2</code></td>
+<td>Iceberg table format version for tables the sink <strong>creates</strong>. <code>2</code> gives row-level deletes (DELETE/UPDATE/MERGE write delete files instead of rewriting whole files); <code>3</code> adds deletion vectors, row lineage and the variant type. Existing tables keep the version they were created with; the library reads and writes every version regardless.</td>
+</tr>
+<tr>
+<td><code>itdastream.iceberg.rest.credential.vending.bypass</code></td>
+<td><code>true</code></td>
+<td>Suppress catalog credential vending — send <code>X-Iceberg-Access-Delegation: ""</code> and read/write S3 with the connection's own static keys instead of the short-lived credentials the catalog would vend. Default <code>true</code>, and the only tested path: vended credentials carry the <em>catalog's</em> view of the S3 endpoint (often a container-internal hostname), which is routinely unreachable from the broker.</td>
+</tr>
+<tr>
+<td><code>itdastream.iceberg.polaris.default.scope</code></td>
+<td><code>PRINCIPAL_ROLE:ALL</code></td>
+<td>OAuth2 scope requested from a Polaris-flavored REST catalog when the connection does not name one. <code>PRINCIPAL_ROLE:ALL</code> is Polaris's "every role this principal holds" scope.</td>
+</tr>
+<tr>
+<td><code>itdastream.iceberg.glue.signing.name</code></td>
+<td><code>glue</code></td>
+<td>SigV4 service name used when signing requests to an AWS Glue Iceberg REST endpoint. Iceberg's own default is <code>execute-api</code>, which Glue rejects.</td>
+</tr>
+<tr>
+<td><code>itdastream.iceberg.catalog.oauth2.token.refresh.enabled</code></td>
+<td><code>true</code></td>
+<td>Whether the REST session keeps renewing its OAuth2 token in the background. A streaming sink outlives its token many times over, so leaving this on is the norm.</td>
+</tr>
+<tr>
+<td><code>itdastream.iceberg.catalog.oauth2.token.exchange.enabled</code></td>
+<td><code>true</code></td>
+<td>Whether that renewal uses the RFC 8693 <strong>token-exchange</strong> grant (the Iceberg and Trino default) rather than a plain <code>client_credentials</code> fetch. Apache Polaris 1.4.1 accepts either — that was measured, not assumed — so the client default is kept. Turn it off only for an identity provider that does not implement RFC 8693, where every exchange fails and the <code>client_credentials</code> fallback is the only renewal that works.</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title"><code>itdastream.iceberg.wap.branch</code> is per job, not broker-wide</p>
+<p>The Write-Audit-Publish branch is selected in the <strong>sink config of a job spec</strong> (or the
+Admin UI <em>Iceberg WAP branch</em> field). The key appears in <code>itdastream.properties</code> for
+reference only; there is no broker-wide default. See
+<a href="../iceberg-wap/">Iceberg Write-Audit-Publish</a>.</p>
+</div>
+<hr />
+<h2 id="misc-operational-tuning">Misc Operational Tuning</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.security.jwt.expiration.ms</code></td>
+<td><code>86400000</code></td>
+<td>JWT token expiration window (ms, 24h). Lower for tighter admin session lifetimes; raise for longer-lived sessions.</td>
+</tr>
+<tr>
+<td><code>itdastream.metadata.producer.id.block.size</code></td>
+<td><code>1000</code></td>
+<td>Number of producer IDs allocated per ZooKeeper refill. Larger blocks reduce ZK write pressure but waste more IDs on broker restart.</td>
+</tr>
+<tr>
+<td><code>itdastream.metadata.transaction.load.cache.ttl.ms</code></td>
+<td><code>1000</code></td>
+<td>Minimum interval (ms) between full ZK reloads of the transaction state map (cache TTL). Mutating ops bypass this cache.</td>
+</tr>
+<tr>
+<td><code>itdastream.metadata.group.offsets.cache.ttl.ms</code></td>
+<td><code>1000</code></td>
+<td>How long (ms) a consumer group's committed offsets are served from memory before the group's object is read from the bucket again. A commit always reads fresh; this bounds how stale an <code>OffsetFetch</code> answered by another broker can be. <code>0</code> disables the cache.</td>
+</tr>
+<tr>
+<td><code>itdastream.iam.policy.pattern.cache.max.entries</code></td>
+<td><code>10000</code></td>
+<td>Number of compiled IAM policy wildcard patterns (actions and resource ARNs) kept in memory. When full the cache is emptied and refilled; raise it for clusters with more distinct policy patterns.</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.id.stateless.max</code></td>
+<td><code>1000000</code></td>
+<td>Stateless broker ID modulus. When <code>itdastream.broker.id.stateless=true</code>, the broker ID is <code>hash(host:port) % this value</code>. Caps the ID space.</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.drain.pause.ms</code></td>
+<td><code>15000</code></td>
+<td>How long a broker keeps serving after announcing that it is draining, during a shutdown. Announcing removes it from the metadata every other broker hands to clients, but a client that fetched metadata a moment earlier still believes it is serving — this is the time it gets to notice. Set it to at least the clients' metadata refresh interval. See <a href="../broker-drain/">Broker Drain</a>.</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.shutdown.grace.ms</code></td>
+<td><code>30000</code></td>
+<td>How long shutdown waits for requests already being handled to finish before interrupting the handler threads. Interrupting mid-produce can abort a batch after it reached the staging store but before the write buffer took it, leaving a producer holding an acknowledgement for a record the log does not have. Bounded so a wedged handler cannot stop the broker stopping.</td>
+</tr>
+<tr>
+<td><code>itdastream.executor.shutdown.await.seconds</code></td>
+<td><code>5</code></td>
+<td>Executor shutdown grace period (seconds): how long <code>stop()</code> waits for in-flight scheduled tasks to drain before forcing termination.</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © <script>document.write(new Date().getFullYear())</script> Cloud Chef Labs, Inc. All rights reserved. <a href="mailto:admin@cloudchef-labs.com">admin@cloudchef-labs.com</a>
+
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+        <script src="../../javascripts/extra.js"></script>
+      
+    
+  </body>
+</html>
