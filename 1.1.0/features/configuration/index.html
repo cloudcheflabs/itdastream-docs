@@ -2439,7 +2439,7 @@ subdirectory under <code>itdastream.base.data.dir</code>, for example:</p>
 <tr>
 <td><code>itdastream.storage.s3.prefix</code></td>
 <td><em>(empty)</em></td>
-<td>Optional key prefix prepended to every object key, letting multiple clusters/tenants share one bucket. Empty means objects are written at the bucket root.</td>
+<td>Optional key prefix prepended to every object key, letting multiple clusters/tenants share one bucket. Empty means objects are written at the bucket root. Leading, trailing and repeated <code>/</code> are dropped (<code>itdastream/</code> is used as <code>itdastream</code>); objects an earlier version wrote under the slashed form are still read and deleted.</td>
 </tr>
 <tr>
 <td><code>itdastream.storage.s3.path.style.access</code></td>
