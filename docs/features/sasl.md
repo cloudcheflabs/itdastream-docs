@@ -34,6 +34,14 @@ which mechanisms a broker will accept can be read from its handshake response.
     usable there. The broker therefore offers it only while OIDC, SAML or LDAP is
     enabled.
 
+## A connection is only as good as its credential
+
+Authentication happens once per connection, but the credential is checked on every request: when
+the access key is deleted or expires, when its user is deleted, or when a federated session ends,
+the broker closes the connection. The client's reconnect then fails authentication until it is
+given a valid credential. Before authenticating, a connection may send at most
+`itdastream.broker.net.max.unauthenticated.request.bytes` per request.
+
 ## Authorization is separate
 
 Authenticating says who the caller is; the IAM policies attached to their groups

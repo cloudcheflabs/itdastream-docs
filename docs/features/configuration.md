@@ -282,6 +282,8 @@ Tuning for the internal control/data protocol between brokers
 | `itdastream.internal.nio.read.timeout.ms` | `30000` | Max time (ms) to wait for a response/read on an internal NIO request before timing out. |
 | `itdastream.internal.nio.socket.timeout.ms` | `30000` | Underlying socket read (`SO_TIMEOUT`) timeout (ms) for internal NIO connections. |
 | `itdastream.internal.nio.max.frame.bytes` | `10485760` | Maximum allowed size (bytes, 10 MiB) of a single internal NIO protocol frame; larger frames are rejected. |
+| `itdastream.internal.nio.request.sealing` | `required` | Whether internal requests that change a broker's state must be sealed with the cluster KMS key. `required`: send sealed, accept sealed only. `permissive`: send sealed, accept unsealed too. `off`: send unsealed, accept both. The last two are only for a rolling upgrade from 1.0.0 — see [Network](network.md#what-the-listeners-accept). |
+| `itdastream.internal.nio.request.max.age.ms` | `300000` | How far the send time of a sealed internal request may differ from the receiving broker's clock (ms) before it is rejected; bounds replay of a captured request. Brokers need synchronized clocks. `0` switches the check off. |
 
 ### Admin Server
 
