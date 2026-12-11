@@ -93,6 +93,44 @@ Malformed requests (invalid JSON, a missing or mistyped field, an invalid name, 
 | PUT / POST | `/admin/sso/settings`, `/admin/sso/test`, `/admin/sso/saml/keypair`, `/admin/sso/saml/idp-metadata` | `kafka:ManageSso` on `arn:stream:kafka:iam:*` |
 | GET / POST | `/admin/api/backup/config`, `/run`, `/history`, `/list`, `/restore` | `kafka:ManageBackup` on CLUSTER |
 
+## Paging the list endpoints
+
+The list endpoints below answer the whole list, in the shape they always had, unless the request carries `offset` or `limit`. With either of them the answer is one page:
+
+```json
+{ "items": [ ... ], "total": 130, "offset": 50, "limit": 50 }
+```
+
+| Parameter | Meaning |
+| --- | --- |
+| `offset` | Index of the first row, from 0. Default 0. |
+| `limit` | Rows in the page. Default 50; lowered to `itdastream.admin.list.max.page.size` (500) when larger. |
+| `q` | Keep only the rows whose name contains this text, ignoring case. `total` counts the rows left after the filter. |
+
+| Endpoint | Order | `q` matches | Notes |
+| --- | --- | --- | --- |
+| `GET /admin/topics` | Topic name | Topic name | A page also carries `sizes`: the bytes of that page's topics, so `/admin/topics/sizes` (every partition of every topic) is not needed |
+| `GET /admin/iam/users` | User id | User id | |
+| `GET /admin/streaming/joblogs` | Newest log first | Job id | |
+| `GET /admin/api/backup/list` | Newest backup first | — | |
+| `GET /admin/api/backup/history` | Newest run first | — | |
+
+Rows keep the same fields as in the unpaged answer. An `offset` past the end answers an empty `items` with the real `total`.
+
+`GET /admin/browser/objects?prefix=` lists **every object under the prefix, recursively**. With `limit` it lists one level instead, a page at a time:
+
+```
+GET /admin/browser/objects?prefix=data/&limit=200[&token=<nextToken of the page before>]
+
+{ "folders": ["orders", "payments"],
+  "files": [ { "key": "data/readme.txt", "size": 12, "lastModified": 1765411200000 } ],
+  "nextToken": "..." }
+```
+
+`nextToken` is `null` on the last page. The token is the object store's own cursor: pass it back unchanged, with the same `prefix` and `limit`.
+
+The console uses the paged forms: Topics, IAM users, the streaming log history and the backup lists are paged by the server; groups, policies, a topic's partitions and the active jobs are paged in the browser.
+
 ## Static files
 
 The console bundle is served from `itdastream.admin.ui.static.path`. Paths are resolved and must stay inside that directory; anything else answers `404`. A browser navigation to a console route (for example a reload of `/admin/topics`) is answered with the console itself, while API calls on the same path return JSON.

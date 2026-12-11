@@ -10,6 +10,7 @@ ItdaStream 1.1.0 is the release for Kafka 4.x clients: kafka-clients 4.2.2 (comm
 - **`IncrementalAlterConfigs`** — `kafka-configs.sh --alter` changes a topic's `retention.ms`, `cleanup.policy` and other configs. ([#8](https://github.com/cloudcheflabs/itdastream/issues/8))
 - **`DeleteGroups`** — `kafka-consumer-groups.sh --delete` removes a consumer group without members and its committed offsets. ([#8](https://github.com/cloudcheflabs/itdastream/issues/8))
 - **Per-topic retention.** A topic's `retention.ms` replaces the cluster default. ([#9](https://github.com/cloudcheflabs/itdastream/issues/9))
+- **Paged, searchable console lists.** Topics, IAM users, the streaming log history and the backup lists come a page at a time, with a name search; groups, policies, a topic's partitions and the active jobs are paged in the browser. The object browser lists one level at a time instead of walking everything under the folder. The Admin API endpoints behind them take `offset`, `limit` and `q`; without them they answer as before. New setting `itdastream.admin.list.max.page.size`. ([#11](https://github.com/cloudcheflabs/itdastream/issues/11), [Admin REST API](features/admin-rest-api.md#paging-the-list-endpoints))
 - **Four settings** that were fixed in the code: `itdastream.broker.net.max.request.bytes`, `itdastream.produce.serving.cache.ttl.ms`, `itdastream.metadata.group.offsets.cache.ttl.ms`, `itdastream.iam.policy.pattern.cache.max.entries`. Their defaults are the former values. ([Configuration](features/configuration.md))
 
 ### Fixed

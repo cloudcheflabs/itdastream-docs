@@ -294,6 +294,7 @@ Tuning for the Admin UI / REST HTTP server.
 | `itdastream.admin.http.max.content.length` | `67108864` | Maximum accepted HTTP request body size (bytes, 64 MiB) for admin endpoints; larger requests are rejected. Sized to accept streaming-job dependency JAR uploads (`POST /admin/deps`); the Netty aggregator only buffers bytes actually sent, so a large cap is free for small requests. |
 | `itdastream.admin.cors.max.age.seconds` | `86400` | Value (seconds, 24h) sent in the CORS `Access-Control-Max-Age` header, telling browsers how long to cache a preflight result. |
 | `itdastream.admin.cleanup.history.max.records` | `50` | Maximum number of cleanup-history records returned/retained for display by admin cleanup-history endpoints. |
+| `itdastream.admin.list.max.page.size` | `500` | Largest page an admin list endpoint returns when the caller pages it with `offset`/`limit` (topics, IAM users, streaming job logs, backups, object browser). A larger `limit` in the request is lowered to this; calls without `offset`/`limit` are not affected. |
 | `itdastream.admin.monitoring.default.window.ms` | `3600000` | Default time window (ms, 1 hour) used by admin monitoring endpoints when a caller does not specify one. |
 | `itdastream.topic.default.partitions` | `10` | Default partition count applied when a topic is created without an explicit count (including auto-created topics). |
 
