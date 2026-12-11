@@ -34,7 +34,6 @@ jobs never inline secrets. In the Admin UI open **Connections → New Connection
 | `catalog.rest.uri` | `http://iceberg-rest:8181` | REST catalog endpoint |
 | `catalog.rest.flavor` | `rest` | `polaris` (default), `rest` (vanilla iceberg-rest / Nessie), or `glue` |
 | `catalog.warehouse` | `s3://warehouse/` | Iceberg warehouse (for `polaris`, the catalog **name**) |
-| `catalog.type` | `rest` | required on a sink connection — see the warning below |
 | `s3.endpoint` / `s3.region` | `http://minio:9000` / `us-east-1` | S3 FileIO |
 | `s3.accessKey` / `s3.secretKey` | … | masked after save |
 | `s3.pathStyle` | `true` | for MinIO and most S3-compatible stores |
@@ -45,12 +44,11 @@ jobs never inline secrets. In the Admin UI open **Connections → New Connection
     addresses catalogs by a URL prefix (`/v1/{prefix}/namespaces/...`); using it against a
     vanilla catalog yields *"No route for request"*.
 
-!!! warning "`catalog.type=rest` on a sink connection"
-    The direct S3 FileIO that bypasses catalog credential vending is installed on the **write**
-    path only when the connection carries `catalog.type=rest`. Without it the sink commits with
-    whatever FileIO the catalog returns — under Polaris, vended credentials aimed at the
-    catalog's own view of the S3 endpoint. Reads are unaffected, so the symptom is a job that
-    reads fine and fails at its first commit.
+!!! note "Static keys or credentials issued by the catalog"
+    By default the sink reads and writes S3 with the connection's own keys (`s3.credentials=static`).
+    With `s3.credentials=vended` it uses short-lived credentials the catalog issues per table, as
+    the user whose credential is stored on the connection. A job can choose with `"s3Credentials"`
+    on its sink. See [Connection Registry](connections.md).
 
 For a Polaris catalog, add the OAuth2 client id/secret as well; those are also what let the
 session renew its token and re-authenticate if a renewal fails — see

@@ -63,7 +63,6 @@ Managed on the Admin UI **Connections** page, or via the REST API.
     | `catalog.rest.flavor` | `polaris` (default), `rest`, `glue` | Selects the auth model below |
     | `catalog.warehouse` | `regdemo_catalog` or `s3://warehouse/` | Polaris: the **catalog name**; vanilla REST: the warehouse path |
     | `catalog.name` | `prod` | Catalog name; defaults to the warehouse value |
-    | `catalog.type` | `rest` | **Set this.** See the warning below |
     | `catalog.rest.auth` | `sigv4` | Only `sigv4` is meaningful — it forces Glue/SigV4 signing on any REST endpoint. Any other value (including `none`/`oauth2`) leaves the flavor to decide |
     | `catalog.rest.prefix` | `prod` | URL prefix. Defaults to the catalog name for `polaris`, unset for `rest` |
 
@@ -111,14 +110,40 @@ Managed on the Admin UI **Connections** page, or via the REST API.
         prefix (`/v1/{prefix}/namespaces/...`); a vanilla catalog serves `/v1/namespaces/...`
         and a forced prefix yields *"No route for request"*.
 
-    !!! warning "Set `catalog.type=rest` on connections used as a sink"
-        On the **write** path the direct S3 FileIO that bypasses catalog credential vending is
-        only installed when the connection carries `catalog.type=rest` (the internal default is
-        the legacy `hadoop`). Without it, commits fall back to whatever FileIO the catalog
-        returns — which under Polaris means vended credentials pointing at the catalog's own
-        view of the S3 endpoint, typically unreachable from the broker. The **read** path
-        installs it whenever `s3.accessKey` is present, so a connection missing this key can
-        read perfectly well and still fail on the first commit.
+    **Where the S3 credentials come from — `s3.credentials`**
+
+    | `s3.credentials` | S3 data is read and written with | Needs |
+    |---|---|---|
+    | `static` (default) | the connection's `s3.accessKey` / `s3.secretKey` | those two keys on the connection |
+    | `vended` | short-lived credentials the catalog issues for each table (access key, secret key and session token) | STS enabled on the catalog's storage, and a user credential in `catalog.rest.token` |
+
+    - **`static`** tells the catalog not to issue credentials (`X-Iceberg-Access-Delegation: ""`),
+      so it behaves the same whether or not the Polaris catalog has STS enabled.
+    - **`vended`** asks for them (`X-Iceberg-Access-Delegation: vended-credentials`). On a Polaris
+      catalog the request is made **as a user**, not as the connection's OAuth client: the bearer
+      sent is `catalog.rest.token`, which holds that user's token or `accessKey:secretKey`, and the
+      catalog decides what that user may read and write. The connection's client id and secret are
+      not used. For a job that runs for a long time prefer `accessKey:secretKey` over a token that
+      expires. Create one connection per user and let each job pick the connection to run as.
+    - The connection's `s3.endpoint`, when set, is used in place of the endpoint the catalog
+      reports with the credentials — the catalog's view of the object store is not always reachable
+      from the broker.
+    - The S3 keys may stay on a connection whose default is `vended`; they are not used in that
+      mode, and a job that chooses `static` needs them.
+    - A streaming job can choose for itself with `"s3Credentials"` on its sink (see
+      [Streaming](streaming.md)). The order is: the job, then the connection, then the server
+      default `itdastream.iceberg.s3.credentials`, then `static`. One job uses one kind throughout.
+    - Nothing falls back silently. `static` without the keys, `vended` without a user credential,
+      `vended` when the catalog issues nothing, and any value other than the two are errors that
+      stop the job at start and say which. (A Glue connection may use `static` without keys: there
+      the AWS provider chain — an IAM role — is the credential.)
+    - Issued credentials expire. The sink loads its table at every write cycle and commit, and
+      once the credentials in use are within
+      `itdastream.iceberg.rest.credential.vending.refresh.margin.ms` of their expiry the next load
+      replaces them.
+    - Replacing a credential on the connection (a rotated token, key or client secret) takes
+      effect on running jobs the next time the catalog rejects the old one: the broker signs in
+      again with what the connection holds then. No job restart.
 
 === "Kafka"
 
