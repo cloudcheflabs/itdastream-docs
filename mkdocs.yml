@@ -59,6 +59,7 @@ nav:
       - "Admin Password Recovery": features/admin-password-recovery.md
       - "SASL Authentication and TLS Encryption": features/sasl.md
       - "Single Sign-On (OIDC/SAML/LDAP)": features/sso.md
+      - "License": features/license.md
       - "High-Performance NIO Network Layer": features/network.md
       - "Intelligent Segment Caching": features/caching.md
       - "Log Retention and Lifecycle Management": features/retention.md

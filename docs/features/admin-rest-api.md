@@ -92,6 +92,8 @@ Malformed requests (invalid JSON, a missing or mistyped field, an invalid name, 
 | GET | `/admin/sso/settings`, `/admin/sso/saml/metadata` | signed in (secrets reported only as set / not set) |
 | PUT / POST | `/admin/sso/settings`, `/admin/sso/test`, `/admin/sso/saml/keypair`, `/admin/sso/saml/idp-metadata` | `kafka:ManageSso` on `arn:stream:kafka:iam:*` |
 | GET / POST | `/admin/api/backup/config`, `/run`, `/history`, `/list`, `/restore` | `kafka:ManageBackup` on CLUSTER |
+| GET | `/admin/license` | signed in (never returns the key) — see [License](license.md#status-api) |
+| POST | `/admin/license` | administrator |
 
 ## Paging the list endpoints
 

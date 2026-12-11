@@ -346,6 +346,16 @@ HTTP client timeouts for the S3 object-storage client.
 
 ---
 
+### License
+
+See [License](license.md).
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `itdastream.license.key` | empty | License key given at installation. Used when genuine, unexpired and issued later than the key in force; an invalid key is logged and ignored. |
+| `itdastream.license.test.evaluation.ms` | empty | For tests only: shortens the 30-day evaluation (ms). Cannot lengthen it. |
+| `itdastream.license.check.interval.ms` | `60000` | How often each broker re-checks the license state (ms). |
+
 ## Streaming Engine Settings
 
 Broker-level **defaults** for streaming jobs (Kafka → Iceberg / multi-sink). A per-job
