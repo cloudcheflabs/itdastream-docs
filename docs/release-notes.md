@@ -21,6 +21,7 @@ ItdaStream 1.1.0 is the release for Kafka 4.x clients: kafka-clients 4.2.2 (comm
 - `kafka-consumer-groups.sh --describe` and `--reset-offsets` failed with a buffer underflow in the client. ([#7](https://github.com/cloudcheflabs/itdastream/issues/7))
 - Retention deleted the old segments of compacted topics — a schema registry's `_schemas`, Kafka Connect's internal topics — once they passed the cluster retention. ([#9](https://github.com/cloudcheflabs/itdastream/issues/9))
 - A Kafka Connect distributed worker rebalanced without end and never started its connectors; a consumer that changed its subscription kept its old assignment. ([#10](https://github.com/cloudcheflabs/itdastream/issues/10))
+- **The Kafka port keeps serving after a failure in one connection.** A network thread could end on an unexpected error, including running out of memory while reading a request, without a log line; the broker stayed up while part of the Kafka port stopped answering. A failure now closes only the connection it came from and is logged at ERROR, a network thread that has ended is skipped and reported, and with SASL enabled a connection that has not authenticated may send at most `itdastream.broker.net.max.unauthenticated.request.bytes` (512 KiB) per request. ([#13](https://github.com/cloudcheflabs/itdastream/issues/13))
 
 ### Upgrade notes
 
