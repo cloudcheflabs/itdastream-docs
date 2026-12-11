@@ -155,6 +155,11 @@ Example job spec:
 }
 ```
 
+A table sink may also carry `"s3Credentials": "static"` or `"vended"` to choose, for this job,
+whether S3 data is written with the connection's own keys or with credentials the catalog issues —
+see [Connection Registry](connections.md). Without it the connection's `s3.credentials` applies.
+A job's details show the choice and the user who submitted the job (`submittedBy`).
+
 ---
 
 ## Configuration, monitoring, and recovery
