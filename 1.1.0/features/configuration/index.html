@@ -2997,6 +2997,11 @@ would be reverted by the next restart, silently. See <a href="../sso/">Single Si
 <td>Maximum number of cleanup-history records returned/retained for display by admin cleanup-history endpoints.</td>
 </tr>
 <tr>
+<td><code>itdastream.admin.list.max.page.size</code></td>
+<td><code>500</code></td>
+<td>Largest page an admin list endpoint returns when the caller pages it with <code>offset</code>/<code>limit</code> (topics, IAM users, streaming job logs, backups, object browser). A larger <code>limit</code> in the request is lowered to this; calls without <code>offset</code>/<code>limit</code> are not affected.</td>
+</tr>
+<tr>
 <td><code>itdastream.admin.monitoring.default.window.ms</code></td>
 <td><code>3600000</code></td>
 <td>Default time window (ms, 1 hour) used by admin monitoring endpoints when a caller does not specify one.</td>
