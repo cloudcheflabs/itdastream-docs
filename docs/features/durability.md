@@ -22,6 +22,15 @@ the response is sent when it completes, in request order on the connection.
 If the upload fails, it is retried (the same segment, under the same object keys) until it succeeds
 or the producer's request timeout passes — then the producer gets `REQUEST_TIMED_OUT` and retries.
 
+!!! warning "A retry after a timeout can write the batch twice"
+    The broker does not yet drop a retried batch by its producer id and sequence number
+    ([#19](https://github.com/cloudcheflabs/itdastream/issues/19), planned for the next release).
+    The first copy stays staged and reaches object storage once the upload succeeds, so a producer
+    that timed out and retried leaves the batch in the log twice, even with
+    `enable.idempotence=true`. Keep the producer's `request.timeout.ms` (default 30 s) well above
+    the object store's upload latency, and watch the broker log for
+    `acks=all produce ... not in object storage` warnings.
+
 Measured on a 3-broker cluster on ShannonStore, 500 records/s: acks=1 p50 6 ms / p99 33 ms,
 acks=all p50 60 ms / p99 150 ms.
 
