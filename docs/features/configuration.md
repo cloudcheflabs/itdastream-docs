@@ -86,6 +86,7 @@ Changing `itdastream.base.data.dir` relocates every dependent path at once.
 | `itdastream.broker.net.concurrency` | `3` | Number of processor/selector threads handling network I/O on the client-facing NIO server. Increase for higher connection/throughput parallelism. |
 | `itdastream.broker.net.request.queue.size` | `500` | Maximum number of decoded requests buffered between the network layer and the worker handler pool. Acts as backpressure. |
 | `itdastream.broker.net.max.request.bytes` | `104857600` | Largest Kafka request read from a client connection, in bytes (100 MiB). A request announcing a larger size closes the connection before any buffer is allocated, so a corrupt length prefix cannot exhaust memory. Raise only if producers send batches larger than this (their `max.request.size`). |
+| `itdastream.broker.net.max.unauthenticated.request.bytes` | `524288` | Largest Kafka request read from a connection that has not authenticated yet, in bytes (512 KiB). Applies only when `itdastream.sasl.enabled=true`: before authenticating, a client sends only ApiVersions and the SASL exchange, so a connection announcing more is closed before any buffer is allocated. `0` turns the separate limit off; it never exceeds `itdastream.broker.net.max.request.bytes`. |
 | `itdastream.broker.worker.concurrency` | `8` | Number of worker threads executing request business logic (produce/fetch/admin). The main request-processing parallelism knob. |
 | `itdastream.broker.init.timeout.ms` | `60000` | Maximum time (ms) the broker waits during startup for cluster initialization (controller/KMS/IAM sync) before giving up. |
 | `itdastream.network.compression.type` | `SNAPPY` | Compression codec on the internal broker-to-broker protocol. Allowed: `SNAPPY` or `NONE`. Does not affect client-side Kafka message compression. |
@@ -281,6 +282,8 @@ Tuning for the internal control/data protocol between brokers
 | `itdastream.internal.nio.read.timeout.ms` | `30000` | Max time (ms) to wait for a response/read on an internal NIO request before timing out. |
 | `itdastream.internal.nio.socket.timeout.ms` | `30000` | Underlying socket read (`SO_TIMEOUT`) timeout (ms) for internal NIO connections. |
 | `itdastream.internal.nio.max.frame.bytes` | `10485760` | Maximum allowed size (bytes, 10 MiB) of a single internal NIO protocol frame; larger frames are rejected. |
+| `itdastream.internal.nio.request.sealing` | `required` | Whether internal requests that change a broker's state must be sealed with the cluster KMS key. `required`: send sealed, accept sealed only. `permissive`: send sealed, accept unsealed too. `off`: send unsealed, accept both. The last two are only for a rolling upgrade from 1.0.0 — see [Network](network.md#what-the-listeners-accept). |
+| `itdastream.internal.nio.request.max.age.ms` | `300000` | How far the send time of a sealed internal request may differ from the receiving broker's clock (ms) before it is rejected; bounds replay of a captured request. Brokers need synchronized clocks. `0` switches the check off. |
 
 ### Admin Server
 
@@ -342,6 +345,16 @@ HTTP client timeouts for the S3 object-storage client.
 | `itdastream.timer.scheduler.threads` | `2` | Number of threads in the broker's internal scheduled-timer pool used to run periodic/delayed background tasks. |
 
 ---
+
+### License
+
+See [License](license.md).
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `itdastream.license.key` | empty | License key given at installation. Used when genuine, unexpired and issued later than the key in force; an invalid key is logged and ignored. |
+| `itdastream.license.test.evaluation.ms` | empty | For tests only: shortens the 30-day evaluation (ms). Cannot lengthen it. |
+| `itdastream.license.check.interval.ms` | `60000` | How often each broker re-checks the license state (ms). |
 
 ## Streaming Engine Settings
 
@@ -409,7 +422,10 @@ Per-connection settings always win. Full background in
 | --- | --- | --- |
 | `itdastream.iceberg.default.region` | `us-east-1` | AWS region used whenever one is not otherwise specified — for S3 data access and Glue SigV4 signing alike. The AWS SDK refuses to build a client without a region, so this is the last-resort value. |
 | `itdastream.iceberg.default.format.version` | `2` | Iceberg table format version for tables the sink **creates**. `2` gives row-level deletes (DELETE/UPDATE/MERGE write delete files instead of rewriting whole files); `3` adds deletion vectors, row lineage and the variant type. Existing tables keep the version they were created with; the library reads and writes every version regardless. |
-| `itdastream.iceberg.rest.credential.vending.bypass` | `true` | Suppress catalog credential vending — send `X-Iceberg-Access-Delegation: ""` and read/write S3 with the connection's own static keys instead of the short-lived credentials the catalog would vend. Default `true`, and the only tested path: vended credentials carry the *catalog's* view of the S3 endpoint (often a container-internal hostname), which is routinely unreachable from the broker. |
+| `itdastream.iceberg.s3.credentials` | `static` | Where the S3 credentials for Iceberg table data come from, for a job and connection that do not say: `static` (the connection's own S3 keys) or `vended` (short-lived credentials the catalog issues per table). A job's `s3Credentials` and a connection's `s3.credentials` take precedence, in that order. Any other value is refused. See [Connection Registry](connections.md). |
+| `itdastream.iceberg.rest.credential.vending.bypass` | *(unset)* | Older spelling of the same choice, read only when `itdastream.iceberg.s3.credentials` is absent: `true` = `static`, `false` = `vended`. |
+| `itdastream.iceberg.rest.credential.vending.refresh.margin.ms` | `300000` | `vended` only: how long before the issued credentials expire they are replaced by those of the next table load. Keep it well above the commit interval. |
+| `itdastream.iceberg.rest.credential.vending.assumed.lifetime.ms` | `900000` | `vended` only: lifetime assumed when the catalog does not report an expiry with the credentials (15 minutes, the shortest session STS issues). |
 | `itdastream.iceberg.polaris.default.scope` | `PRINCIPAL_ROLE:ALL` | OAuth2 scope requested from a Polaris-flavored REST catalog when the connection does not name one. `PRINCIPAL_ROLE:ALL` is Polaris's "every role this principal holds" scope. |
 | `itdastream.iceberg.glue.signing.name` | `glue` | SigV4 service name used when signing requests to an AWS Glue Iceberg REST endpoint. Iceberg's own default is `execute-api`, which Glue rejects. |
 | `itdastream.iceberg.catalog.oauth2.token.refresh.enabled` | `true` | Whether the REST session keeps renewing its OAuth2 token in the background. A streaming sink outlives its token many times over, so leaving this on is the norm. |

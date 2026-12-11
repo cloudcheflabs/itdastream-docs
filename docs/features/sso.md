@@ -224,6 +224,15 @@ Without that, SSO works on a single broker and fails on roughly half of all
 attempts in a cluster — and it fails looking like a problem at the identity
 provider.
 
+## A federated name that matches a local account
+
+A user from the identity provider whose name equals a **local account's** name (for example
+`admin`) is refused at sign-in — in the console with a message saying so, on the Kafka plane as an
+authentication failure. The two are different accounts, and permissions are resolved by name: letting
+the federated user in would hand them the local account's groups. Rename one of them, or sign in to
+the local account with its password. Creating a local account ends any live federated session of
+the same name.
+
 ## Revocation
 
 Disabling someone at the provider stops new logins immediately. Sessions already
