@@ -14,7 +14,7 @@
         <link rel="prev" href="../sasl/">
       
       
-        <link rel="next" href="../network/">
+        <link rel="next" href="../license/">
       
       
         
@@ -1389,6 +1389,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-federated-name-that-matches-a-local-account" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A federated name that matches a local account
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#revocation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1425,6 +1436,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2096,6 +2135,13 @@ cluster issued it, which is the login-CSRF check.</p>
 <p>Without that, SSO works on a single broker and fails on roughly half of all
 attempts in a cluster — and it fails looking like a problem at the identity
 provider.</p>
+<h2 id="a-federated-name-that-matches-a-local-account">A federated name that matches a local account</h2>
+<p>A user from the identity provider whose name equals a <strong>local account's</strong> name (for example
+<code>admin</code>) is refused at sign-in — in the console with a message saying so, on the Kafka plane as an
+authentication failure. The two are different accounts, and permissions are resolved by name: letting
+the federated user in would hand them the local account's groups. Rename one of them, or sign in to
+the local account with its password. Creating a local account ends any live federated session of
+the same name.</p>
 <h2 id="revocation">Revocation</h2>
 <p>Disabling someone at the provider stops new logins immediately. Sessions already
 issued keep working until they expire — this cluster is not told about the change.

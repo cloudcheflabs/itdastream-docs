@@ -1376,6 +1376,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../network/" class="md-nav__link">
         
   
@@ -2053,8 +2081,16 @@ each time the table holds exactly the produced keys, no duplicates, no loss).</p
 <td>The catalog session's token expired. The broker re-authenticates and retries once on its own (<code>IcebergCatalogSession</code>), so a job that stays broken means it has nothing to sign in with — a connection configured with a static <code>catalog.rest.token</code> and no <code>catalog.rest.client_id</code>/<code>client_secret</code>. Add the client credential. See <a href="../iceberg-catalog-session/">Iceberg Catalog Sessions</a>.</td>
 </tr>
 <tr>
-<td>Iceberg <strong>commits</strong> fail with a vended-credential / unreachable-endpoint error, while reads work</td>
-<td>The sink connection is missing <code>catalog.type=rest</code>, so the write path did not install the direct S3 FileIO that bypasses credential vending.</td>
+<td>A job fails at start with <em>"s3.credentials=static needs the connection's S3 access key and secret key"</em></td>
+<td>The job (or its connection, or the server default) selects fixed keys and the connection has none. Add <code>s3.accessKey</code> / <code>s3.secretKey</code>, or choose <code>vended</code>.</td>
+</tr>
+<tr>
+<td>A job fails at start with <em>"s3.credentials=vended asks the catalog for credentials as a user"</em></td>
+<td>The connection has no <code>catalog.rest.token</code>. Store the user's token or <code>accessKey:secretKey</code> there; the OAuth client id/secret is not used for issued credentials.</td>
+</tr>
+<tr>
+<td>A job fails with <em>"The catalog issued no S3 credentials for table …"</em></td>
+<td><code>vended</code> was chosen but the catalog returned none: STS is not enabled on the catalog's storage, or the user is not allowed to read or write the table. The job does not fall back to the fixed keys.</td>
 </tr>
 <tr>
 <td>JDBC / NeorunBase(jdbc) sink fails with <em>"No suitable driver"</em></td>

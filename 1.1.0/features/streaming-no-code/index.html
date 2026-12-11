@@ -1398,6 +1398,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../network/" class="md-nav__link">
         
   
@@ -1890,11 +1918,6 @@ jobs never inline secrets. In the Admin UI open <strong>Connections → New Conn
 <td>Iceberg warehouse (for <code>polaris</code>, the catalog <strong>name</strong>)</td>
 </tr>
 <tr>
-<td><code>catalog.type</code></td>
-<td><code>rest</code></td>
-<td>required on a sink connection — see the warning below</td>
-</tr>
-<tr>
 <td><code>s3.endpoint</code> / <code>s3.region</code></td>
 <td><code>http://minio:9000</code> / <code>us-east-1</code></td>
 <td>S3 FileIO</td>
@@ -1918,13 +1941,12 @@ jobs never inline secrets. In the Admin UI open <strong>Connections → New Conn
 addresses catalogs by a URL prefix (<code>/v1/{prefix}/namespaces/...</code>); using it against a
 vanilla catalog yields <em>"No route for request"</em>.</p>
 </div>
-<div class="admonition warning">
-<p class="admonition-title"><code>catalog.type=rest</code> on a sink connection</p>
-<p>The direct S3 FileIO that bypasses catalog credential vending is installed on the <strong>write</strong>
-path only when the connection carries <code>catalog.type=rest</code>. Without it the sink commits with
-whatever FileIO the catalog returns — under Polaris, vended credentials aimed at the
-catalog's own view of the S3 endpoint. Reads are unaffected, so the symptom is a job that
-reads fine and fails at its first commit.</p>
+<div class="admonition note">
+<p class="admonition-title">Static keys or credentials issued by the catalog</p>
+<p>By default the sink reads and writes S3 with the connection's own keys (<code>s3.credentials=static</code>).
+With <code>s3.credentials=vended</code> it uses short-lived credentials the catalog issues per table, as
+the user whose credential is stored on the connection. A job can choose with <code>"s3Credentials"</code>
+on its sink. See <a href="../connections/">Connection Registry</a>.</p>
 </div>
 <p>For a Polaris catalog, add the OAuth2 client id/secret as well; those are also what let the
 session renew its token and re-authenticate if a renewal fails — see

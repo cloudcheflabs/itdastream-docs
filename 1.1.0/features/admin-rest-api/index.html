@@ -1420,6 +1420,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../network/" class="md-nav__link">
         
   
@@ -2186,6 +2214,16 @@
 <td>GET / POST</td>
 <td><code>/admin/api/backup/config</code>, <code>/run</code>, <code>/history</code>, <code>/list</code>, <code>/restore</code></td>
 <td><code>kafka:ManageBackup</code> on CLUSTER</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/admin/license</code></td>
+<td>signed in (never returns the key) — see <a href="../license/#status-api">License</a></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/license</code></td>
+<td>administrator</td>
 </tr>
 </tbody>
 </table>

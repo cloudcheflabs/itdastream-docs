@@ -1246,6 +1246,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../network/" class="md-nav__link">
         
   
@@ -1750,6 +1778,17 @@
     <span class="md-ellipsis">
       
         Timer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#license" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        License
       
     </span>
   </a>
@@ -2291,6 +2330,11 @@ subdirectory under <code>itdastream.base.data.dir</code>, for example:</p>
 <td><code>itdastream.broker.net.max.request.bytes</code></td>
 <td><code>104857600</code></td>
 <td>Largest Kafka request read from a client connection, in bytes (100 MiB). A request announcing a larger size closes the connection before any buffer is allocated, so a corrupt length prefix cannot exhaust memory. Raise only if producers send batches larger than this (their <code>max.request.size</code>).</td>
+</tr>
+<tr>
+<td><code>itdastream.broker.net.max.unauthenticated.request.bytes</code></td>
+<td><code>524288</code></td>
+<td>Largest Kafka request read from a connection that has not authenticated yet, in bytes (512 KiB). Applies only when <code>itdastream.sasl.enabled=true</code>: before authenticating, a client sends only ApiVersions and the SASL exchange, so a connection announcing more is closed before any buffer is allocated. <code>0</code> turns the separate limit off; it never exceeds <code>itdastream.broker.net.max.request.bytes</code>.</td>
 </tr>
 <tr>
 <td><code>itdastream.broker.worker.concurrency</code></td>
@@ -2953,6 +2997,16 @@ would be reverted by the next restart, silently. See <a href="../sso/">Single Si
 <td><code>10485760</code></td>
 <td>Maximum allowed size (bytes, 10 MiB) of a single internal NIO protocol frame; larger frames are rejected.</td>
 </tr>
+<tr>
+<td><code>itdastream.internal.nio.request.sealing</code></td>
+<td><code>required</code></td>
+<td>Whether internal requests that change a broker's state must be sealed with the cluster KMS key. <code>required</code>: send sealed, accept sealed only. <code>permissive</code>: send sealed, accept unsealed too. <code>off</code>: send unsealed, accept both. The last two are only for a rolling upgrade from 1.0.0 — see <a href="../network/#what-the-listeners-accept">Network</a>.</td>
+</tr>
+<tr>
+<td><code>itdastream.internal.nio.request.max.age.ms</code></td>
+<td><code>300000</code></td>
+<td>How far the send time of a sealed internal request may differ from the receiving broker's clock (ms) before it is rejected; bounds replay of a captured request. Brokers need synchronized clocks. <code>0</code> switches the check off.</td>
+</tr>
 </tbody>
 </table>
 <h3 id="admin-server">Admin Server</h3>
@@ -3159,6 +3213,34 @@ would be reverted by the next restart, silently. See <a href="../sso/">Single Si
 </tbody>
 </table>
 <hr />
+<h3 id="license">License</h3>
+<p>See <a href="../license/">License</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>itdastream.license.key</code></td>
+<td>empty</td>
+<td>License key given at installation. Used when genuine, unexpired and issued later than the key in force; an invalid key is logged and ignored.</td>
+</tr>
+<tr>
+<td><code>itdastream.license.test.evaluation.ms</code></td>
+<td>empty</td>
+<td>For tests only: shortens the 30-day evaluation (ms). Cannot lengthen it.</td>
+</tr>
+<tr>
+<td><code>itdastream.license.check.interval.ms</code></td>
+<td><code>60000</code></td>
+<td>How often each broker re-checks the license state (ms).</td>
+</tr>
+</tbody>
+</table>
 <h2 id="streaming-engine-settings">Streaming Engine Settings</h2>
 <p>Broker-level <strong>defaults</strong> for streaming jobs (Kafka → Iceberg / multi-sink). A per-job
 spec — submitted through the Admin UI or the <a href="../streaming-sdk/">SDK</a> — overrides any
@@ -3323,9 +3405,24 @@ Per-connection settings always win. Full background in
 <td>Iceberg table format version for tables the sink <strong>creates</strong>. <code>2</code> gives row-level deletes (DELETE/UPDATE/MERGE write delete files instead of rewriting whole files); <code>3</code> adds deletion vectors, row lineage and the variant type. Existing tables keep the version they were created with; the library reads and writes every version regardless.</td>
 </tr>
 <tr>
+<td><code>itdastream.iceberg.s3.credentials</code></td>
+<td><code>static</code></td>
+<td>Where the S3 credentials for Iceberg table data come from, for a job and connection that do not say: <code>static</code> (the connection's own S3 keys) or <code>vended</code> (short-lived credentials the catalog issues per table). A job's <code>s3Credentials</code> and a connection's <code>s3.credentials</code> take precedence, in that order. Any other value is refused. See <a href="../connections/">Connection Registry</a>.</td>
+</tr>
+<tr>
 <td><code>itdastream.iceberg.rest.credential.vending.bypass</code></td>
-<td><code>true</code></td>
-<td>Suppress catalog credential vending — send <code>X-Iceberg-Access-Delegation: ""</code> and read/write S3 with the connection's own static keys instead of the short-lived credentials the catalog would vend. Default <code>true</code>, and the only tested path: vended credentials carry the <em>catalog's</em> view of the S3 endpoint (often a container-internal hostname), which is routinely unreachable from the broker.</td>
+<td><em>(unset)</em></td>
+<td>Older spelling of the same choice, read only when <code>itdastream.iceberg.s3.credentials</code> is absent: <code>true</code> = <code>static</code>, <code>false</code> = <code>vended</code>.</td>
+</tr>
+<tr>
+<td><code>itdastream.iceberg.rest.credential.vending.refresh.margin.ms</code></td>
+<td><code>300000</code></td>
+<td><code>vended</code> only: how long before the issued credentials expire they are replaced by those of the next table load. Keep it well above the commit interval.</td>
+</tr>
+<tr>
+<td><code>itdastream.iceberg.rest.credential.vending.assumed.lifetime.ms</code></td>
+<td><code>900000</code></td>
+<td><code>vended</code> only: lifetime assumed when the catalog does not report an expiry with the credentials (15 minutes, the shortest session STS issues).</td>
 </tr>
 <tr>
 <td><code>itdastream.iceberg.polaris.default.scope</code></td>

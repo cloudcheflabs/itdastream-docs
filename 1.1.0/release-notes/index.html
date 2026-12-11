@@ -1239,6 +1239,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../features/license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../features/network/" class="md-nav__link">
         
   
@@ -1782,6 +1810,8 @@
 <li><strong><code>DeleteGroups</code></strong> — <code>kafka-consumer-groups.sh --delete</code> removes a consumer group without members and its committed offsets. (<a href="https://github.com/cloudcheflabs/itdastream/issues/8">#8</a>)</li>
 <li><strong>Per-topic retention.</strong> A topic's <code>retention.ms</code> replaces the cluster default. (<a href="https://github.com/cloudcheflabs/itdastream/issues/9">#9</a>)</li>
 <li><strong>Paged, searchable console lists.</strong> Topics, IAM users, the streaming log history and the backup lists come a page at a time, with a name search; groups, policies, a topic's partitions and the active jobs are paged in the browser. The object browser lists one level at a time instead of walking everything under the folder. The Admin API endpoints behind them take <code>offset</code>, <code>limit</code> and <code>q</code>; without them they answer as before. New setting <code>itdastream.admin.list.max.page.size</code>. (<a href="https://github.com/cloudcheflabs/itdastream/issues/11">#11</a>, <a href="../features/admin-rest-api/#paging-the-list-endpoints">Admin REST API</a>)</li>
+<li><strong>Iceberg: static keys or credentials issued by the catalog.</strong> A connection (<code>s3.credentials</code>), a streaming job (<code>s3Credentials</code> on its sink) or the server (<code>itdastream.iceberg.s3.credentials</code>) chooses <code>static</code> — the connection's own S3 keys, the default — or <code>vended</code> — short-lived credentials a Polaris catalog with STS issues per table, requested as the user whose credential is stored on the connection. Nothing falls back from one to the other. A credential replaced on a connection is picked up by running jobs without a restart, and each job records who submitted it. (<a href="https://github.com/cloudcheflabs/itdastream/issues/12">#12</a>, <a href="../features/connections/">Connection Registry</a>)</li>
+<li><strong>License.</strong> A cluster without a key runs a 30-day evaluation from its first start. A key from Cloud Chef Labs (expiring or permanent) is entered in the console or given as <code>itdastream.license.key</code>, and takes effect on every broker at once. When the evaluation or the key runs out the cluster refuses produce, topic creation and changes, and new streaming jobs, and keeps serving consumers, the console, backups and IAM; the console warns from 30 days before. (<a href="https://github.com/cloudcheflabs/itdastream/issues/17">#17</a>, <a href="../features/license/">License</a>)</li>
 <li><strong>Four settings</strong> that were fixed in the code: <code>itdastream.broker.net.max.request.bytes</code>, <code>itdastream.produce.serving.cache.ttl.ms</code>, <code>itdastream.metadata.group.offsets.cache.ttl.ms</code>, <code>itdastream.iam.policy.pattern.cache.max.entries</code>. Their defaults are the former values. (<a href="../features/configuration/">Configuration</a>)</li>
 </ul>
 <h3 id="fixed">Fixed</h3>
@@ -1791,12 +1821,20 @@
 <li><code>kafka-consumer-groups.sh --describe</code> and <code>--reset-offsets</code> failed with a buffer underflow in the client. (<a href="https://github.com/cloudcheflabs/itdastream/issues/7">#7</a>)</li>
 <li>Retention deleted the old segments of compacted topics — a schema registry's <code>_schemas</code>, Kafka Connect's internal topics — once they passed the cluster retention. (<a href="https://github.com/cloudcheflabs/itdastream/issues/9">#9</a>)</li>
 <li>A Kafka Connect distributed worker rebalanced without end and never started its connectors; a consumer that changed its subscription kept its old assignment. (<a href="https://github.com/cloudcheflabs/itdastream/issues/10">#10</a>)</li>
+<li><strong>The Kafka port keeps serving after a failure in one connection.</strong> A network thread could end on an unexpected error, including running out of memory while reading a request, without a log line; the broker stayed up while part of the Kafka port stopped answering. A failure now closes only the connection it came from and is logged at ERROR, a network thread that has ended is skipped and reported, and with SASL enabled a connection that has not authenticated may send at most <code>itdastream.broker.net.max.unauthenticated.request.bytes</code> (512 KiB) per request. (<a href="https://github.com/cloudcheflabs/itdastream/issues/13">#13</a>)</li>
+<li><strong>The internal port processes state-changing requests only from brokers of the cluster.</strong> It used to apply metadata, offset, connection-registry and streaming-coordination requests from anything that could reach it. They are now sealed with the cluster KMS key and anything unsealed is rejected. (<a href="https://github.com/cloudcheflabs/itdastream/issues/14">#14</a>)</li>
+<li><strong>A single sign-on user whose name matches a local account no longer receives that account's permissions</strong> — the sign-in is refused. A password change or reset now ends the console sessions opened under the old password, and a Kafka connection is closed once the access key or user it authenticated with is deleted or expired. (<a href="https://github.com/cloudcheflabs/itdastream/issues/15">#15</a>)</li>
 </ul>
 <h3 id="upgrade-notes">Upgrade notes</h3>
 <ul>
 <li><strong>A topic's <code>retention.ms</code> is now applied.</strong> 1.0.0 stored it and used the cluster retention for every topic. A topic carrying a <code>retention.ms</code> shorter than the cluster default is cleaned up on that shorter schedule at the first cleanup after the upgrade. List the topics that set one with <code>kafka-configs.sh --describe --entity-type topics</code> before upgrading. (<a href="../features/retention/#upgrading-from-100">Log Retention</a>)</li>
 <li>With SASL enabled, deleting a consumer group needs the IAM action <code>kafka:DeleteConsumerGroup</code>, and changing a topic's configs <code>kafka:UpdateTopic</code>.</li>
-<li>No existing configuration key was renamed or removed.</li>
+<li>A sink connection no longer needs <code>catalog.type=rest</code>: with fixed keys the sink always writes and commits through its own S3 client. (<a href="https://github.com/cloudcheflabs/itdastream/issues/12">#12</a>)</li>
+<li>A Polaris or generic REST connection used with fixed keys must carry <code>s3.accessKey</code> and <code>s3.secretKey</code>; a job on a connection without them now stops at start with a message instead of running on whatever the catalog returned.</li>
+<li><code>itdastream.iceberg.rest.credential.vending.bypass</code> is still read when <code>itdastream.iceberg.s3.credentials</code> is absent. No existing configuration key was renamed or removed.</li>
+<li><strong>Rolling upgrade from 1.0.0 and the internal port.</strong> 1.0.0 brokers do not seal internal requests, so a 1.1.0 broker with the default <code>itdastream.internal.nio.request.sealing=required</code> and a 1.0.0 broker reject each other's updates. Either stop and start all brokers together, or step through <code>off</code> → <code>permissive</code> → <code>required</code> as described in <a href="../features/network/#what-the-listeners-accept">Network</a>. Brokers need synchronized clocks.</li>
+<li><strong>License on upgrade.</strong> A cluster upgraded from 1.0.0 starts its 30-day evaluation at the first start of 1.1.0. Enter the license key before it ends, or give it as <code>itdastream.license.key</code>. (<a href="../features/license/">License</a>)</li>
+<li><strong>Behaviour changes in authentication.</strong> An SSO user named like a local account cannot sign in; changing a password signs out that account's other console sessions; deleting or expiring an access key disconnects the Kafka clients using it. See <a href="../features/iam/#when-a-session-or-a-credential-stops-working">IAM</a>.</li>
 </ul>
 
 

@@ -1261,6 +1261,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-connection-is-only-as-good-as-its-credential" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A connection is only as good as its credential
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#authorization-is-separate" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1317,6 +1328,34 @@
     
   
     Single Sign-On (OIDC/SAML/LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
   
 
     
@@ -1823,6 +1862,12 @@ and then fail at the exchange — with nothing to say the mechanism was never
 usable there. The broker therefore offers it only while OIDC, SAML or LDAP is
 enabled.</p>
 </div>
+<h2 id="a-connection-is-only-as-good-as-its-credential">A connection is only as good as its credential</h2>
+<p>Authentication happens once per connection, but the credential is checked on every request: when
+the access key is deleted or expires, when its user is deleted, or when a federated session ends,
+the broker closes the connection. The client's reconnect then fails authentication until it is
+given a valid credential. Before authenticating, a connection may send at most
+<code>itdastream.broker.net.max.unauthenticated.request.bytes</code> per request.</p>
 <h2 id="authorization-is-separate">Authorization is separate</h2>
 <p>Authenticating says who the caller is; the IAM policies attached to their groups
 decide what they may do. That is the same evaluation for an access key and for a

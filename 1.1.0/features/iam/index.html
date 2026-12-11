@@ -1176,6 +1176,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#when-a-session-or-a-credential-stops-working" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When a session or a credential stops working
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1284,6 +1295,34 @@
     
   
     Single Sign-On (OIDC/SAML/LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
   
 
     
@@ -1787,6 +1826,36 @@ credential for the <a href="../streaming-sdk/">Streaming SDK</a> and CI:</p>
 </code></pre></div>
 <p>Tokens inherit the user's group policies and honor the access key's <code>Active</code> status and optional
 expiration; deleting the access key revokes the token.</p>
+<h2 id="when-a-session-or-a-credential-stops-working">When a session or a credential stops working</h2>
+<p>What a token or a connection was issued for is checked on every request, on every broker:</p>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A user is deleted</td>
+<td>Their console sessions, user tokens (<code>ITOK...</code>) and access keys stop at once; Kafka connections authenticated with their keys are closed.</td>
+</tr>
+<tr>
+<td>A password is changed or reset</td>
+<td>Every console session opened under the old password is ended. Sign in again with the new password. Access keys and user tokens are separate credentials and keep working.</td>
+</tr>
+<tr>
+<td>An access key is deleted or expires</td>
+<td>Its user token stops, and Kafka connections that authenticated with it are closed on their next request. The client must reconnect with a valid key.</td>
+</tr>
+<tr>
+<td>A federated (SSO) session expires</td>
+<td>Console requests are refused; Kafka connections authenticated through the provider are closed and the client authenticates again.</td>
+</tr>
+</tbody>
+</table>
+<p>A streaming job is run by the brokers once it is submitted. Revoking the token it was submitted with
+does not stop the job — delete the job to stop it.</p>
 
 
 

@@ -11,7 +11,7 @@
         <link rel="canonical" href="https://cloudcheflabs.github.io/itdastream-docs/1.1.0/features/network/">
       
       
-        <link rel="prev" href="../sso/">
+        <link rel="prev" href="../license/">
       
       
         <link rel="next" href="../caching/">
@@ -1243,6 +1243,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -1254,6 +1282,24 @@
       
         
       
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Performance NIO Network Layer
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
       
       <a href="./" class="md-nav__link md-nav__link--active">
         
@@ -1271,6 +1317,36 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-listeners-accept" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the listeners accept
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -1699,6 +1775,62 @@
 <li><strong>Response ordering</strong>: TreeMap-based sequence buffering ensures strict FIFO ordering despite concurrent handlers</li>
 <li><strong>Connection management</strong>: TCP_NODELAY, KEEP_ALIVE, configurable max connections and backpressure via request queue</li>
 </ul>
+<h2 id="what-the-listeners-accept">What the listeners accept</h2>
+<p><strong>Kafka port.</strong> A request's length is checked against <code>itdastream.broker.net.max.request.bytes</code>
+before anything is allocated, and the buffer then grows only as bytes arrive — a connection that
+announces the largest request and sends nothing holds four bytes, not 100 MiB. With SASL enabled, a
+connection that has not authenticated may send at most
+<code>itdastream.broker.net.max.unauthenticated.request.bytes</code> per request. A failure while serving one
+connection (including running out of memory) closes that connection and is logged at ERROR; the
+network threads keep running, and one that has ended is skipped and reported.</p>
+<p><strong>Internal port</strong> (<code>itdastream.nio.port</code>, broker to broker). The port has no connection
+authentication, so every request that changes a broker's state — metadata and offset propagation,
+the connection registry, streaming checkpoints and task assignment, forwarded admin requests — is
+<strong>sealed with the cluster KMS key</strong> by the sending broker and processed only if it decrypts, was
+sealed for that request type, and was sent within
+<code>itdastream.internal.nio.request.max.age.ms</code> of the receiving broker's clock. Anything else is
+dropped with a WARN line (<code>Rejected internal request ...</code>). Only a broker holding the cluster
+keystore can therefore change another broker's state.</p>
+<ul>
+<li>Brokers need synchronized clocks (NTP). A broker whose clock is off by more than the allowed age
+  has its requests rejected by the others.</li>
+<li>The requests a starting broker uses to fetch the keystore, IAM and connection snapshots are not
+  sealed — it has no key yet. They change nothing and answer with ciphertext only.</li>
+<li>Sealing authenticates requests; it is not a reason to expose the port. Keep it reachable only
+  from the other brokers.</li>
+</ul>
+<p><code>itdastream.internal.nio.request.sealing</code> is <code>required</code> on a new cluster and should stay so. The
+other values exist for a rolling upgrade from 1.0.0, whose brokers neither seal nor understand
+sealed requests:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Sends</th>
+<th>Accepts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>required</code> (default)</td>
+<td>sealed</td>
+<td>sealed only</td>
+</tr>
+<tr>
+<td><code>permissive</code></td>
+<td>sealed</td>
+<td>sealed and unsealed</td>
+</tr>
+<tr>
+<td><code>off</code></td>
+<td>unsealed</td>
+<td>sealed and unsealed</td>
+</tr>
+</tbody>
+</table>
+<p>Rolling upgrade from 1.0.0: start each upgraded broker with <code>off</code>; once every broker runs the new
+release, restart them one by one with <code>permissive</code>, then one by one with <code>required</code>. If every broker
+is stopped and started together, no step is needed.</p>
 
 
 
