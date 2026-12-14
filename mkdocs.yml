@@ -64,6 +64,7 @@ nav:
       - "Intelligent Segment Caching": features/caching.md
       - "Log Retention and Lifecycle Management": features/retention.md
       - "Monitoring and Metrics": features/monitoring.md
+      - "OpenTelemetry Export": features/telemetry-export.md
       - "Network Compression": features/compression.md
       - "Flexible Configuration System": features/configuration.md
       - "Durability (acks, staging, leader moves)": features/durability.md
