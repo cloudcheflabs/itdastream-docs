@@ -86,7 +86,7 @@ No-code Kafka pipelines: a source topic, optional transforms and a sink. Paralle
 | Source Topic, Parallelism, Format | Topic to consume, consumer count, `json` or `avro`. |
 | Sink Type | **Iceberg**, Kafka, JDBC, Elasticsearch, NeorunBase, HTTP Webhook, Console. Sinks that need credentials ask for a connection of the matching type. |
 | Iceberg: Target Table | `namespace.table`; the table is created from the JSON shape when missing. |
-| Iceberg: Upsert Keys | Optional; makes the sink an idempotent upsert (equality deletes). |
+| Iceberg: Write mode | Append, Upsert, CDC apply (SCD 1; delete Hard / Soft / Ignore, op column `__op`) or History (SCD 2; valid from / valid to / current columns, optional change time column and deleted flag — sets parallelism 1). See [Iceberg Write Modes](../features/iceberg-write-modes.md). |
 | Iceberg: WAP branch | Optional; stages every commit on this branch instead of `main` ([Write-Audit-Publish](../features/iceberg-wap.md)). |
 | Kafka: Target Topic, Key Field | Destination topic and optional record key field. |
 | JDBC / NeorunBase: Table Name; Elasticsearch: Index, ID Field; HTTP: Webhook URL | Sink-specific targets. |
@@ -110,10 +110,10 @@ Every job's logs are flushed to object storage, so the history lists running and
 
 Configure many **no-code auto Iceberg sinks** at once: each topic → table mapping becomes an ordinary streaming job with a table sink and no MAP/FLATMAP transform. The engine adds an `_ingest_ts` column and hidden-partitions the table by it. See [No-Code Kafka to Iceberg](../features/streaming-no-code.md).
 
-- **Table** — every auto Iceberg sink (including table-sink jobs created on the Streaming Jobs page): topic → table, format, partition (`hour(_ingest_ts)`, `day(...)`, ..., `none`, or *upsert (unpartitioned)*), connection, **View live logs**, **Kill sink**.
+- **Table** — every auto Iceberg sink (including table-sink jobs created on the Streaming Jobs page): topic → table, format, partition (`hour(_ingest_ts)`, `day(...)`, ..., `none`, or *none (keyed write)*), write mode, connection, **View live logs**, **Kill sink**.
 - **Add Iceberg Sinks** (administrators):
     - Shared settings: *Iceberg Connection*, *Time Partition* (`hour`, `day`, `month`, `year`, or `off`), *Parallelism*, *Commit / Checkpoint (ms)*, optional *WAP branch*.
-    - *Topic → Table mappings*: choose a topic (the table name is pre-filled as `default.<topic>` — change the namespace to an existing one), optional upsert keys. **Add row** adds a mapping, the bin removes one.
+    - *Topic → Table mappings*: choose a topic (the table name is pre-filled as `default.<topic>` — change the namespace to an existing one), and the row's write mode (Append, Upsert, CDC apply, History). **Add row** adds a mapping, the bin removes one.
     - The submit button counts the complete rows (*Create N sink(s)*) and reports any row that failed.
 
 ---

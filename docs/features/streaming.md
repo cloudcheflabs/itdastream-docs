@@ -93,8 +93,9 @@ committer, and every partition is read from the offset stamped in the table by w
 currently owns it — consumer-group rebalances and broker restarts included. See
 [single-committer and partition ownership](streaming-operations.md#single-committer-append-only-iceberg).
 
-For idempotent updates, set **upsert keys** on the Iceberg sink: each commit writes the data plus
-an equality-delete on the keys, so re-processed rows collapse to the latest value.
+Besides appending, an Iceberg sink can write **per key**: upsert, CDC apply with hard / soft /
+ignored deletes (SCD Type 1), or a history of versions (SCD Type 2). See
+[Iceberg Write Modes](iceberg-write-modes.md).
 
 ---
 
@@ -113,7 +114,7 @@ engine; both produce the same job spec (see the REST API below).
 
 | Sink | Type | Semantics | Notes |
 |---|---|---|---|
-| Iceberg | `table` | exactly-once | append or equality-delete upsert; REST catalog (Polaris / vanilla REST / Glue) |
+| Iceberg | `table` | exactly-once | append, upsert, CDC apply (SCD 1) or history (SCD 2) — see [write modes](iceberg-write-modes.md); REST catalog (Polaris / vanilla REST / Glue) |
 | JDBC | `jdbc` | exactly-once | transactional; PostgreSQL driver bundled, others added to the classpath |
 | Kafka | `kafka` | at-least-once | produce to another topic/cluster |
 | Elasticsearch | `elasticsearch` | at-least-once | bulk index |
@@ -148,7 +149,7 @@ Example job spec:
     "type": "table",
     "connectionId": "prod-iceberg",
     "table": "analytics.purchases",
-    "upsertKeys": ["id"]
+    "write": { "mode": "cdc", "keys": ["id"], "delete": "hard" }
   },
   "commitIntervalMs": 5000,
   "checkpointIntervalMs": 5000

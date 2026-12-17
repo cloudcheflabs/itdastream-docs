@@ -95,13 +95,13 @@ creating jobs one by one.
 
 - **Add Iceberg Sinks** opens a form with a shared **Iceberg connection**, **parallelism**, **commit
   interval**, and **time partition** (`hour`/`day`/`month`/`year`/off), plus a repeatable list of
-  rows: **topic → target table** (+ optional upsert keys). **Create** provisions one no-code
+  rows: **topic → target table** (+ a [write mode](iceberg-write-modes.md)). **Create** provisions one no-code
   auto-sink job per row.
 - Each mapping is an ordinary streaming job with a `table` sink and **no MAP/FLATMAP code**, so the
   engine auto-adds the [`_ingest_ts` hidden time partition](streaming-no-code.md#automatic-time-partitioning-_ingest_ts)
   and (for append-only) uses the
   [single-committer](streaming-operations.md#single-committer-append-only-iceberg).
-- The **Active Sinks** table shows every mapping (topic, table, format, partition/upsert, connection)
+- The **Active Sinks** table shows every mapping (topic, table, format, write mode, partition, connection)
   with inline **live logs** and **kill** per row.
 
 This is just a specialised view over the same `POST /admin/streaming/jobs` API and the same engine —
