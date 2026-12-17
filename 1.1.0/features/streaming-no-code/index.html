@@ -975,6 +975,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../iceberg-write-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iceberg Write Modes (Upsert, CDC, SCD 2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iceberg-wap/" class="md-nav__link">
         
   
@@ -2044,9 +2072,9 @@ REST catalog:</p>
 <td><code>namespace.table</code></td>
 </tr>
 <tr>
-<td>Upsert Keys</td>
-<td><code>id</code></td>
-<td><em>(optional)</em> idempotent upsert by key</td>
+<td>Write mode</td>
+<td><code>Append</code></td>
+<td>or Upsert / CDC apply (SCD 1) / History (SCD 2) with key columns — see <a href="../iceberg-write-modes/">write modes</a></td>
 </tr>
 <tr>
 <td>Commit / Checkpoint Interval</td>
@@ -2084,9 +2112,9 @@ catalog (<code>total-records</code> in the snapshot summary).</p>
   so parallelism &gt; 1 never causes Iceberg commit conflicts.</li>
 <li><strong>Format.</strong> <code>json</code> infers columns from the message fields; <code>avro</code> decodes via the Schema
   Registry. For a fixed target table, keep the message schema stable.</li>
-<li><strong>Append vs upsert.</strong> Without upsert keys the sink <strong>appends</strong>. With upsert keys, each commit
-  writes the data plus an equality-delete on those keys, so re-sent or updated rows collapse to
-  the latest value (idempotent) — ideal for change streams.</li>
+<li><strong>Write mode.</strong> <strong>Append</strong> adds every record. <strong>Upsert</strong> and <strong>CDC apply</strong> keep one row per key,
+  and CDC also applies deletes (<code>__op = d</code>) hard, soft or not at all. <strong>History (SCD 2)</strong> keeps every
+  version of a key. See <a href="../iceberg-write-modes/">Iceberg Write Modes</a>.</li>
 <li><strong>Exactly-once.</strong> The Iceberg commit and the Kafka offset commit are aligned at each checkpoint,
   so a broker failure never loses or double-writes rows. See the
   <a href="../streaming/#exactly-once">Overview</a> for the mechanism.</li>

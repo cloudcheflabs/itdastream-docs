@@ -14,7 +14,7 @@
         <link rel="prev" href="../streaming-job-tutorial/">
       
       
-        <link rel="next" href="../iceberg-wap/">
+        <link rel="next" href="../iceberg-write-modes/">
       
       
         
@@ -941,6 +941,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../iceberg-write-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iceberg Write Modes (Upsert, CDC, SCD 2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1938,13 +1966,13 @@ creating jobs one by one.</p>
 <ul>
 <li><strong>Add Iceberg Sinks</strong> opens a form with a shared <strong>Iceberg connection</strong>, <strong>parallelism</strong>, <strong>commit
   interval</strong>, and <strong>time partition</strong> (<code>hour</code>/<code>day</code>/<code>month</code>/<code>year</code>/off), plus a repeatable list of
-  rows: <strong>topic → target table</strong> (+ optional upsert keys). <strong>Create</strong> provisions one no-code
+  rows: <strong>topic → target table</strong> (+ a <a href="../iceberg-write-modes/">write mode</a>). <strong>Create</strong> provisions one no-code
   auto-sink job per row.</li>
 <li>Each mapping is an ordinary streaming job with a <code>table</code> sink and <strong>no MAP/FLATMAP code</strong>, so the
   engine auto-adds the <a href="../streaming-no-code/#automatic-time-partitioning-_ingest_ts"><code>_ingest_ts</code> hidden time partition</a>
   and (for append-only) uses the
   <a href="../streaming-operations/#single-committer-append-only-iceberg">single-committer</a>.</li>
-<li>The <strong>Active Sinks</strong> table shows every mapping (topic, table, format, partition/upsert, connection)
+<li>The <strong>Active Sinks</strong> table shows every mapping (topic, table, format, write mode, partition, connection)
   with inline <strong>live logs</strong> and <strong>kill</strong> per row.</li>
 </ul>
 <p>This is just a specialised view over the same <code>POST /admin/streaming/jobs</code> API and the same engine —

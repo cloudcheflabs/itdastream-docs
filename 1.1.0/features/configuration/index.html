@@ -818,6 +818,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../iceberg-write-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iceberg Write Modes (Upsert, CDC, SCD 2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iceberg-wap/" class="md-nav__link">
         
   
@@ -3429,8 +3457,18 @@ Per-connection settings always win. Full background in
 </tr>
 <tr>
 <td><code>itdastream.iceberg.default.format.version</code></td>
-<td><code>2</code></td>
-<td>Iceberg table format version for tables the sink <strong>creates</strong>. <code>2</code> gives row-level deletes (DELETE/UPDATE/MERGE write delete files instead of rewriting whole files); <code>3</code> adds deletion vectors, row lineage and the variant type. Existing tables keep the version they were created with; the library reads and writes every version regardless.</td>
+<td><code>3</code></td>
+<td>Iceberg table format version for tables the sink <strong>creates</strong> (<code>3</code> is the chango 3.1.0 default). <code>3</code> gives row-level deletes as deletion vectors, row lineage and the variant type; set <code>2</code> only if an engine that reads these tables does not support v3 (position-delete files). Existing tables keep the version they were created with; the library reads and writes every version regardless.</td>
+</tr>
+<tr>
+<td><code>itdastream.iceberg.keyed.write.buffer.heap.fraction</code></td>
+<td><code>0.25</code></td>
+<td>Share of the JVM heap one keyed Iceberg write (upsert, CDC, SCD 2) may hold: the last change of each key until the commit. Over it the job fails with the reason. See <a href="../iceberg-write-modes/">write modes</a>.</td>
+</tr>
+<tr>
+<td><code>itdastream.iceberg.scd2.lookup.keys</code></td>
+<td><code>500</code></td>
+<td>SCD 2 write mode: keys whose current version is read back from the table in one scan.</td>
 </tr>
 <tr>
 <td><code>itdastream.iceberg.s3.credentials</code></td>

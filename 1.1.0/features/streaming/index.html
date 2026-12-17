@@ -964,6 +964,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../iceberg-write-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iceberg Write Modes (Upsert, CDC, SCD 2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../iceberg-wap/" class="md-nav__link">
         
   
@@ -1965,8 +1993,9 @@ completed checkpoint's offsets from S3 and seeks the consumer there.</p>
 committer, and every partition is read from the offset stamped in the table by whichever executor
 currently owns it — consumer-group rebalances and broker restarts included. See
 <a href="../streaming-operations/#single-committer-append-only-iceberg">single-committer and partition ownership</a>.</p>
-<p>For idempotent updates, set <strong>upsert keys</strong> on the Iceberg sink: each commit writes the data plus
-an equality-delete on the keys, so re-processed rows collapse to the latest value.</p>
+<p>Besides appending, an Iceberg sink can write <strong>per key</strong>: upsert, CDC apply with hard / soft /
+ignored deletes (SCD Type 1), or a history of versions (SCD Type 2). See
+<a href="../iceberg-write-modes/">Iceberg Write Modes</a>.</p>
 <hr />
 <h2 id="the-two-ways-to-run">The two ways to run</h2>
 <ul>
@@ -1992,7 +2021,7 @@ engine; both produce the same job spec (see the REST API below).</p>
 <td>Iceberg</td>
 <td><code>table</code></td>
 <td>exactly-once</td>
-<td>append or equality-delete upsert; REST catalog (Polaris / vanilla REST / Glue)</td>
+<td>append, upsert, CDC apply (SCD 1) or history (SCD 2) — see <a href="../iceberg-write-modes/">write modes</a>; REST catalog (Polaris / vanilla REST / Glue)</td>
 </tr>
 <tr>
 <td>JDBC</td>
@@ -2055,7 +2084,7 @@ forwards mutations to the controller, so any broker works):</p>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;table&quot;</span><span class="p">,</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nt">&quot;connectionId&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;prod-iceberg&quot;</span><span class="p">,</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nt">&quot;table&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;analytics.purchases&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="nt">&quot;upsertKeys&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="nt">&quot;write&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;cdc&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;keys&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;delete&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hard&quot;</span><span class="w"> </span><span class="p">}</span>
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="p">},</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">  </span><span class="nt">&quot;commitIntervalMs&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5000</span><span class="p">,</span>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span><span class="nt">&quot;checkpointIntervalMs&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5000</span>
