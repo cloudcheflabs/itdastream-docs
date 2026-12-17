@@ -94,7 +94,7 @@ Open **Streaming → New Job** and fill in:
 | Sink Type | `Iceberg` | |
 | Iceberg Connection | `prod-iceberg` | the connection from Step 1 |
 | Target Table | `analytics.events` | `namespace.table` |
-| Upsert Keys | `id` | *(optional)* idempotent upsert by key |
+| Write mode | `Append` | or Upsert / CDC apply (SCD 1) / History (SCD 2) with key columns — see [write modes](iceberg-write-modes.md) |
 | Commit / Checkpoint Interval | `5000` | exactly-once cadence (ms) |
 | Filter / Select | *(optional)* | simple transforms |
 
@@ -131,9 +131,9 @@ The job's live status (per-broker thread counts, last completed checkpoint) is a
   so parallelism > 1 never causes Iceberg commit conflicts.
 - **Format.** `json` infers columns from the message fields; `avro` decodes via the Schema
   Registry. For a fixed target table, keep the message schema stable.
-- **Append vs upsert.** Without upsert keys the sink **appends**. With upsert keys, each commit
-  writes the data plus an equality-delete on those keys, so re-sent or updated rows collapse to
-  the latest value (idempotent) — ideal for change streams.
+- **Write mode.** **Append** adds every record. **Upsert** and **CDC apply** keep one row per key,
+  and CDC also applies deletes (`__op = d`) hard, soft or not at all. **History (SCD 2)** keeps every
+  version of a key. See [Iceberg Write Modes](iceberg-write-modes.md).
 - **Exactly-once.** The Iceberg commit and the Kafka offset commit are aligned at each checkpoint,
   so a broker failure never loses or double-writes rows. See the
   [Overview](streaming.md#exactly-once) for the mechanism.
