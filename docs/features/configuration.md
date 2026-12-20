@@ -282,6 +282,7 @@ Tuning for the internal control/data protocol between brokers
 | `itdastream.internal.nio.read.timeout.ms` | `30000` | Max time (ms) to wait for a response/read on an internal NIO request before timing out. |
 | `itdastream.internal.nio.socket.timeout.ms` | `30000` | Underlying socket read (`SO_TIMEOUT`) timeout (ms) for internal NIO connections. |
 | `itdastream.internal.nio.max.frame.bytes` | `10485760` | Maximum allowed size (bytes, 10 MiB) of a single internal NIO protocol frame; larger frames are rejected. |
+| `itdastream.internal.nio.select.timeout.ms` | `1000` | How long (ms) the internal port's selector waits for a ready connection before it checks again whether the broker is stopping. |
 | `itdastream.internal.nio.request.sealing` | `required` | Whether internal requests that change a broker's state must be sealed with the cluster KMS key. `required`: send sealed, accept sealed only. `permissive`: send sealed, accept unsealed too. `off`: send unsealed, accept both. The last two are only for a rolling upgrade from 1.0.0 — see [Network](network.md#what-the-listeners-accept). |
 | `itdastream.internal.nio.request.max.age.ms` | `300000` | How far the send time of a sealed internal request may differ from the receiving broker's clock (ms) before it is rejected; bounds replay of a captured request. Brokers need synchronized clocks. `0` switches the check off. |
 
@@ -449,6 +450,15 @@ Per-connection settings always win. Full background in
 | `itdastream.metadata.producer.id.block.size` | `1000` | Number of producer IDs allocated per ZooKeeper refill. Larger blocks reduce ZK write pressure but waste more IDs on broker restart. |
 | `itdastream.metadata.transaction.load.cache.ttl.ms` | `1000` | Minimum interval (ms) between full ZK reloads of the transaction state map (cache TTL). Mutating ops bypass this cache. |
 | `itdastream.metadata.group.offsets.cache.ttl.ms` | `1000` | How long (ms) a consumer group's committed offsets are served from memory before the group's object is read from the bucket again. A commit always reads fresh; this bounds how stale an `OffsetFetch` answered by another broker can be. `0` disables the cache. |
+| `itdastream.metadata.segment.cache.expire.ms` | `600000` | A partition's segment list is kept in memory; an entry not read for this long (ms) is dropped and re-read from the local store. |
+| `itdastream.metadata.segment.cache.max.entries` | `10000` | Maximum number of partitions whose segment list is kept in memory. |
+| `itdastream.metadata.topic.cache.expire.ms` | `600000` | Topic metadata kept in memory is re-read this long (ms) after it was written. |
+| `itdastream.metadata.topic.cache.max.entries` | `1000` | Maximum number of topics whose metadata is kept in memory. |
+| `itdastream.metadata.segment.commit.write.attempts` | `10` | How many times a segment's commit object is written to the bucket before the upload fails. |
+| `itdastream.metadata.segment.commit.write.backoff.initial.ms` | `100` | Wait (ms) before the second try of a commit write; it doubles on every try up to the maximum below. |
+| `itdastream.metadata.segment.commit.write.backoff.max.ms` | `2000` | Longest wait (ms) between two tries of a commit write. |
+| `itdastream.metadata.segment.register.attempts` | `20` | Registering a segment moves the partition's fence in ZooKeeper with a compare-and-set; how many tries when other writers move it at the same time. |
+| `itdastream.metadata.migration.lock.wait.ms` | `300000` | The one-time move of metadata from ZooKeeper to the bucket runs under a ZooKeeper lock; how long (ms) a broker waits for it before its start fails. |
 | `itdastream.iam.policy.pattern.cache.max.entries` | `10000` | Number of compiled IAM policy wildcard patterns (actions and resource ARNs) kept in memory. When full the cache is emptied and refilled; raise it for clusters with more distinct policy patterns. |
 | `itdastream.broker.id.stateless.max` | `1000000` | Stateless broker ID modulus. When `itdastream.broker.id.stateless=true`, the broker ID is `hash(host:port) % this value`. Caps the ID space. |
 | `itdastream.broker.drain.pause.ms` | `15000` | How long a broker keeps serving after announcing that it is draining, during a shutdown. Announcing removes it from the metadata every other broker hands to clients, but a client that fetched metadata a moment earlier still believes it is serving — this is the time it gets to notice. Set it to at least the clients' metadata refresh interval. See [Broker Drain](broker-drain.md). |
