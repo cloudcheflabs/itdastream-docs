@@ -1816,6 +1816,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#known-issues" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known issues
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#upgrade-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1880,7 +1891,17 @@
 <li><strong>The Kafka port keeps serving after a failure in one connection.</strong> A network thread could end on an unexpected error, including running out of memory while reading a request, without a log line; the broker stayed up while part of the Kafka port stopped answering. A failure now closes only the connection it came from and is logged at ERROR, a network thread that has ended is skipped and reported, and with SASL enabled a connection that has not authenticated may send at most <code>itdastream.broker.net.max.unauthenticated.request.bytes</code> (512 KiB) per request. (<a href="https://github.com/cloudcheflabs/itdastream/issues/13">#13</a>)</li>
 <li><strong>The internal port processes state-changing requests only from brokers of the cluster.</strong> It used to apply metadata, offset, connection-registry and streaming-coordination requests from anything that could reach it. They are now sealed with the cluster KMS key and anything unsealed is rejected. (<a href="https://github.com/cloudcheflabs/itdastream/issues/14">#14</a>)</li>
 <li><strong>A storage prefix ending in <code>/</code> no longer breaks uploads.</strong> <code>itdastream.storage.s3.prefix=itdastream/</code> made segment keys <code>itdastream//data/...</code>; S3-compatible stores that sign such keys differently refused every segment upload (403), and <code>acks=all</code> produces timed out. Leading, trailing and repeated <code>/</code> are now dropped from the storage, backup, job-log and streaming-exchange prefixes. (<a href="https://github.com/cloudcheflabs/itdastream/issues/18">#18</a>)</li>
-<li><strong>A single sign-on user whose name matches a local account no longer receives that account's permissions</strong> — the sign-in is refused. A password change or reset now ends the console sessions opened under the old password, and a Kafka connection is closed once the access key or user it authenticated with is deleted or expired. (<a href="https://github.com/cloudcheflabs/itdastream/issues/15">#15</a>)</li>
+<li>
+<p><strong>A single sign-on user whose name matches a local account no longer receives that account's permissions</strong> — the sign-in is refused. A password change or reset now ends the console sessions opened under the old password, and a Kafka connection is closed once the access key or user it authenticated with is deleted or expired. (<a href="https://github.com/cloudcheflabs/itdastream/issues/15">#15</a>)</p>
+</li>
+<li>
+<p><strong>Stopping a broker can no longer crash it in native code.</strong> A ZooKeeper notification that arrived while the broker was shutting down could write into a local metadata database that had just been closed, and the JVM ended with a native crash (exit 134) instead of a clean stop. Every local database now waits for the calls in progress before it closes and refuses later ones. Tested by stopping a broker eight times under an <code>acks=all</code> load: every acknowledged record was read back at its offset, and consumer groups resumed at their committed offsets. (<a href="https://github.com/cloudcheflabs/itdastream/issues/24">#24</a>)</p>
+</li>
+<li><strong>A broker that cannot read its metadata from object storage says what to check.</strong> Started without <code>itdastream.storage.s3.endpoint.url</code>, it goes to the default <code>http://localhost:9000</code> and fails; the error now names the endpoint, the bucket and the keys <code>itdastream.storage.s3.endpoint.url</code>, <code>itdastream.storage.s3.bucket.name</code> and the S3 access keys. A connection to the internal port that closes without sending anything — a platform's port check, <code>nc -z</code> — is no longer logged as an ERROR. (<a href="https://github.com/cloudcheflabs/itdastream/issues/25">#25</a>)</li>
+</ul>
+<h3 id="known-issues">Known issues</h3>
+<ul>
+<li>After a broker restart, a consumer group without members is not listed by <code>kafka-consumer-groups.sh --list</code> and <code>--describe</code> answers that the group does not exist, until a member joins again. Its committed offsets are kept: the group resumes where it committed. (<a href="https://github.com/cloudcheflabs/itdastream/issues/26">#26</a>)</li>
 </ul>
 <h3 id="upgrade-notes">Upgrade notes</h3>
 <ul>
