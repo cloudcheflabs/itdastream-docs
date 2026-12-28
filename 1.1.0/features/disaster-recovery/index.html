@@ -1657,17 +1657,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#verified" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Verified
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -1911,8 +1900,10 @@ translation: offsets are the same numbers on both sides.</p>
 </table>
 <p>ZooKeeper holds coordination only: broker registration, controller election, per-partition write
 fences, streaming job assignment, group membership, transactions. Losing all of ZooKeeper loses no
-data and no configuration — a cluster started against an empty ZooKeeper restores it from the
-bucket.</p>
+data, topic, offset, schema or job definition — a cluster started against an empty ZooKeeper restores
+them from the bucket. Two things are kept in ZooKeeper only: the <a href="../license/">license</a> state (enter the key
+again, or give it as <code>itdastream.license.key</code>) and the promoted state of a former standby (start it with
+<code>itdastream.cluster.mode=active</code>).</p>
 <div class="admonition note">
 <p class="admonition-title">Upgrading from an earlier version</p>
 <p>On the first start of this version one broker moves the segment list, committed offsets,
@@ -1941,8 +1932,8 @@ that reads them from ZooKeeper. <code>itdastream.metadata.storage=zookeeper</cod
    hold secrets and are not in the bucket — or create the users there.</li>
 <li><strong>Promote</strong>:</li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://&lt;standby-broker&gt;:8082/admin/api/cluster/promote<span class="w"> </span>-H<span class="w"> </span><span class="s2">&quot;Authorization: Bearer &lt;admin token&gt;&quot;</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>curl<span class="w">         </span>http://&lt;standby-broker&gt;:8082/admin/api/cluster/mode<span class="w">    </span>-H<span class="w"> </span><span class="s2">&quot;Authorization: Bearer &lt;token&gt;&quot;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://&lt;standby-broker&gt;:8080/admin/api/cluster/promote<span class="w"> </span>-H<span class="w"> </span><span class="s2">&quot;Authorization: Bearer &lt;admin token&gt;&quot;</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>curl<span class="w">         </span>http://&lt;standby-broker&gt;:8080/admin/api/cluster/mode<span class="w">    </span>-H<span class="w"> </span><span class="s2">&quot;Authorization: Bearer &lt;token&gt;&quot;</span>
 </code></pre></div>
 <p>Promotion needs <code>kafka:PromoteCluster</code> (administrators). Every broker reads the replica one last
 time and starts accepting writes; the write fences start after the replica's last segment, so no
@@ -1977,47 +1968,6 @@ offset is handed out twice. Streaming jobs start.</p>
 <p>Object-store replication copies objects independently and in no particular order. The standby lists
 a segment only once its commit object has arrived, and a fetch that reaches a segment whose data has
 not arrived yet stops there and re-reads the list, rather than skipping ahead.</p>
-<h2 id="verified">Verified</h2>
-<p><code>tests/dr-e2e.sh</code>: a 3-broker primary on bucket <code>itdastream-data</code>, ShannonStore bucket replication
-to <code>itdastream-dr</code>, a 3-broker standby on the replica.</p>
-<table>
-<thead>
-<tr>
-<th>Step</th>
-<th>Result</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>primary: 3,000 records (acks=all), a group commits after 1,000</td>
-<td>—</td>
-</tr>
-<tr>
-<td>standby reads the replica</td>
-<td>3,000 of 3,000</td>
-</tr>
-<tr>
-<td>standby produce</td>
-<td>refused (<code>PolicyViolationException</code>)</td>
-</tr>
-<tr>
-<td>primary stopped, standby promoted</td>
-<td>all three brokers active</td>
-</tr>
-<tr>
-<td>group offsets on the promoted cluster</td>
-<td>identical to the primary's</td>
-</tr>
-<tr>
-<td>1,000 more records on the promoted cluster, then read everything</td>
-<td>4,000 records, every one at its original offset, no offset reused</td>
-</tr>
-<tr>
-<td>the group resumes</td>
-<td>reads exactly the 3,000 it had not committed</td>
-</tr>
-</tbody>
-</table>
 
 
 
@@ -2075,12 +2025,10 @@ to <code>itdastream-dr</code>, a 3-broker standby on the replica.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

@@ -1770,17 +1770,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#verifying-it-on-your-stack" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Verifying it on your stack
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#operational-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1903,7 +1892,7 @@ the response has been read. Every one of the three phases is bounded:</p>
   deadline: on a peer that has stopped draining, <code>write()</code> returns 0 and <code>select(remaining)</code>
   returns at the deadline, at which point a <code>SocketTimeoutException</code> is raised and the calling
   thread is freed. A plain blocking <code>write()</code> would instead have parked for the retransmit
-  budget. The deadline is a fixed <strong>10 seconds</strong>.</li>
+  budget. Default 10s, from <code>itdastream.internal.nio.write.timeout.ms</code>.</li>
 <li><strong>Bounded read.</strong> <code>setSoTimeout(readTimeoutMs)</code> gives the response read an
   application-visible deadline. Default 30s, from <code>itdastream.internal.nio.read.timeout.ms</code>.</li>
 </ul>
@@ -1939,7 +1928,7 @@ value it uses for <code>setSoTimeout</code> on the request read. Worker-pool siz
 <tr>
 <td>Peer NIC dies after socket established, mid-write</td>
 <td><code>channel.write()</code> hangs for OS retransmit budget (5–15 min)</td>
-<td><code>SocketTimeoutException</code> at the 10s write deadline; caller sees a fast failure and can fall back</td>
+<td><code>SocketTimeoutException</code> at the write deadline (default 10s); caller sees a fast failure and can fall back</td>
 </tr>
 <tr>
 <td>Peer process paused (kernel still ACKs but app doesn't drain)</td>
@@ -1953,20 +1942,10 @@ value it uses for <code>setSoTimeout</code> on the request read. Worker-pool siz
 </tr>
 </tbody>
 </table>
-<h2 id="verifying-it-on-your-stack">Verifying it on your stack</h2>
-<p><code>tests/test-nic-failure-channel-health.sh</code> (shipped with the 1.0.0 release) drives the failure on a 2-node compose:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>tests/docker-compose-itdastream.yml<span class="w"> </span>up<span class="w"> </span>-d
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>./tests/test-nic-failure-channel-health.sh<span class="w">    </span><span class="c1"># expect PASS</span>
-</code></pre></div>
-<p>The script does the pausing itself: it <code>docker pause</code>s <code>itda-broker-2</code> to simulate a silent NIC
-death, hammers the surviving <code>itda-broker-1</code> admin endpoint while the peer is frozen, then
-unpauses it and checks that it recovers (an <code>EXIT</code> trap unpauses the peer even on failure). With
-the fix, broker-1 answers <code>200 OK</code> for every call throughout; without it, it would block — often
-for minutes — on the dead peer's internal RPC.</p>
 <h2 id="operational-notes">Operational notes</h2>
 <ul>
 <li>
-<p><strong>The deadlines are conservative</strong>, and three of the four are tunable — see
+<p><strong>The deadlines are conservative</strong>, and all four are tunable — see
   <a href="../configuration/#internal-nio-broker-to-broker">Configuration → Internal NIO</a>:</p>
 <table>
 <thead>
@@ -1994,8 +1973,8 @@ for minutes — on the dead peer's internal RPC.</p>
 </tr>
 <tr>
 <td>Request write (client)</td>
-<td><em>fixed in code</em></td>
-<td>10s</td>
+<td><code>itdastream.internal.nio.write.timeout.ms</code></td>
+<td><code>10000</code></td>
 </tr>
 </tbody>
 </table>
@@ -2062,12 +2041,10 @@ worst-case TCP retransmit on a busy network.
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

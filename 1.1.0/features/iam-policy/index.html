@@ -2059,7 +2059,7 @@
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">      </span><span class="nt">&quot;Sid&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;AllowProduceToOrders&quot;</span><span class="p">,</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">      </span><span class="nt">&quot;Effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Allow&quot;</span><span class="p">,</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">      </span><span class="nt">&quot;Action&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;kafka:Produce&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:Metadata&quot;</span><span class="p">],</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;arn:stream:kafka:topic:orders-*&quot;</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;orders-*&quot;</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="p">}</span>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="p">]</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">}</span>
@@ -2075,8 +2075,8 @@
 <tbody>
 <tr>
 <td><code>Version</code></td>
-<td>Yes</td>
-<td>Policy language version. Use <code>"2012-10-17"</code>.</td>
+<td>No</td>
+<td>Policy language version. Use <code>"2012-10-17"</code>; the value is not checked.</td>
 </tr>
 <tr>
 <td><code>Statement</code></td>
@@ -2125,19 +2125,14 @@
 </thead>
 <tbody>
 <tr>
-<td><code>topic</code></td>
-<td><code>arn:stream:kafka:topic:orders</code></td>
-<td>Topic-scoped admin operations</td>
-</tr>
-<tr>
 <td><code>cluster</code></td>
 <td><code>arn:stream:kafka:cluster:cluster-1</code></td>
-<td>Cluster-wide operations (CreateTopic, DeleteTopic, UpdateTopic, Rebalance, Cleanup)</td>
+<td>Topic administration through the Admin API (CreateTopic, DeleteTopic, UpdateTopic) and cluster-wide operations (Rebalance, Cleanup, Drain, connections, streaming jobs, backup, …)</td>
 </tr>
 <tr>
 <td><code>iam</code></td>
 <td><code>arn:stream:kafka:iam:*</code></td>
-<td>User/group/policy/password management</td>
+<td>User, group, policy, access key and SSO management</td>
 </tr>
 <tr>
 <td><code>kms</code></td>
@@ -2146,9 +2141,10 @@
 </tr>
 </tbody>
 </table>
-<p>The cluster id segment is the <code>cluster.id</code> configured on the broker.</p>
+<p>The cluster id segment is the <code>itdastream.cluster.id</code> configured on the broker.</p>
+<p>There is no topic ARN: no call is checked against <code>arn:stream:kafka:topic:&lt;name&gt;</code>, so a statement whose <code>Resource</code> is only that form never matches.</p>
 <h3 id="data-plane-resources-are-bare-topic-names">Data-plane resources are bare topic names</h3>
-<p>The Kafka wire-protocol handlers (Produce, Fetch, CreateTopics, DeleteTopics on the Kafka port) authorize against the <strong>bare topic name</strong>, not an ARN. This is intentional — the wire protocol carries topic names, and translating to an ARN at request time would force every client to know the cluster id.</p>
+<p>The Kafka wire-protocol handlers (Produce, Fetch, CreateTopics, DeleteTopics, IncrementalAlterConfigs on the Kafka port) authorize against the <strong>bare topic name</strong>, not an ARN. This is intentional — the wire protocol carries topic names, and translating to an ARN at request time would force every client to know the cluster id.</p>
 <table>
 <thead>
 <tr>
@@ -2173,15 +2169,24 @@
 <td><code>kafka:DeleteTopic</code> (wire protocol)</td>
 <td><code>orders</code></td>
 </tr>
+<tr>
+<td><code>kafka:UpdateTopic</code> (wire protocol)</td>
+<td><code>orders</code></td>
+</tr>
+<tr>
+<td><code>kafka:DeleteConsumerGroup</code></td>
+<td>the group id</td>
+</tr>
 </tbody>
 </table>
-<p>A policy intended to cover both data-plane and control-plane access for a topic must therefore include <strong>both</strong> forms in <code>Resource</code>, or use a wildcard:</p>
+<p>A policy intended to cover topic administration from Kafka tools <strong>and</strong> from the Admin API must therefore include the topic name and the cluster ARN in <code>Resource</code>, or use a wildcard:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;Effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Allow&quot;</span><span class="p">,</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">&quot;Action&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;kafka:Produce&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:Fetch&quot;</span><span class="p">],</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;orders-*&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;arn:stream:kafka:topic:orders-*&quot;</span><span class="p">]</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">&quot;Action&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;kafka:CreateTopic&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:DeleteTopic&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:UpdateTopic&quot;</span><span class="p">],</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;orders-*&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;arn:stream:kafka:cluster:&lt;cluster-id&gt;&quot;</span><span class="p">]</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="p">}</span>
 </code></pre></div>
+<p>On the Admin API the resource is the whole cluster, so that statement allows administering every topic there.</p>
 <p>Or, the simplest catch-all:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="w"> </span><span class="nt">&quot;Effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Allow&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;kafka:Produce&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;*&quot;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
@@ -2217,6 +2222,16 @@
 <td><code>kafka:DeleteTopic</code></td>
 <td>bare topic name</td>
 <td><code>DeleteTopicsHandler</code></td>
+</tr>
+<tr>
+<td><code>kafka:UpdateTopic</code></td>
+<td>bare topic name</td>
+<td><code>IncrementalAlterConfigsHandler</code></td>
+</tr>
+<tr>
+<td><code>kafka:DeleteConsumerGroup</code></td>
+<td>group id</td>
+<td><code>DeleteGroupsHandler</code></td>
 </tr>
 </tbody>
 </table>
@@ -2310,6 +2325,11 @@
 <td><code>arn:stream:kafka:cluster:&lt;cluster-id&gt;</code></td>
 <td>every <code>/admin/api/backup/*</code> route</td>
 </tr>
+<tr>
+<td><code>kafka:PromoteCluster</code></td>
+<td><code>arn:stream:kafka:cluster:&lt;cluster-id&gt;</code></td>
+<td><code>POST /admin/api/cluster/promote</code> (<a href="../disaster-recovery/">Disaster Recovery</a>)</td>
+</tr>
 </tbody>
 </table>
 <p>Read-only listings (topics, nodes, connections with masked secrets, streaming jobs, job logs, IAM listings) only need a valid session. See the <a href="../admin-rest-api/">Admin REST API</a> for the full mapping.</p>
@@ -2328,10 +2348,6 @@
 </tr>
 <tr>
 <td><code>kafka:DeleteUser</code></td>
-<td><code>arn:stream:kafka:iam:*</code></td>
-</tr>
-<tr>
-<td><code>kafka:UpdatePassword</code></td>
 <td><code>arn:stream:kafka:iam:*</code></td>
 </tr>
 <tr>
@@ -2388,7 +2404,7 @@
 </tbody>
 </table>
 <h3 id="defined-but-not-yet-enforced">Defined but not yet enforced</h3>
-<p>These action names appear in policy templates and are reserved for future enforcement. They are not currently checked at request time, so policies using them are accepted but have no runtime effect: <code>kafka:Metadata</code>, <code>kafka:InitProducerId</code>, <code>kafka:JoinGroup</code>, <code>kafka:SyncGroup</code>, <code>kafka:Heartbeat</code>, <code>kafka:LeaveGroup</code>, <code>kafka:OffsetCommit</code>, <code>kafka:OffsetFetch</code>.</p>
+<p>These action names appear in policy templates and are reserved for future enforcement. They are not currently checked at request time, so policies using them are accepted but have no runtime effect: <code>kafka:UpdatePassword</code> (a user changes their own password with the old one), <code>kafka:Metadata</code>, <code>kafka:InitProducerId</code>, <code>kafka:JoinGroup</code>, <code>kafka:SyncGroup</code>, <code>kafka:Heartbeat</code>, <code>kafka:LeaveGroup</code>, <code>kafka:OffsetCommit</code>, <code>kafka:OffsetFetch</code>.</p>
 <hr />
 <h2 id="evaluation-rules">Evaluation Rules</h2>
 <p>For each request, the broker collects every policy attached to every group the user belongs to, then iterates statements:</p>
@@ -2404,7 +2420,7 @@
 <li><code>*</code> matches any sequence of characters (including empty).</li>
 <li><code>?</code> matches exactly one character.</li>
 <li>Without <code>*</code> or <code>?</code>, the comparison is a case-sensitive exact match.</li>
-<li>Patterns are compiled once per process and cached (up to 10,000 entries).</li>
+<li>Patterns are compiled once per process and cached (up to <code>itdastream.iam.policy.pattern.cache.max.entries</code>, default 10,000).</li>
 </ul>
 <hr />
 <h2 id="defaults">Defaults</h2>
@@ -2443,7 +2459,7 @@
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">&quot;Sid&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;OrdersProducer&quot;</span><span class="p">,</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">      </span><span class="nt">&quot;Effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Allow&quot;</span><span class="p">,</span>
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">      </span><span class="nt">&quot;Action&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;kafka:Produce&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:Metadata&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:InitProducerId&quot;</span><span class="p">],</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">      </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;arn:stream:kafka:topic:orders&quot;</span><span class="p">]</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">      </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;orders&quot;</span>
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="p">}</span>
 <a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="p">]</span>
 <a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">}</span>
@@ -2465,7 +2481,7 @@
 <a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">        </span><span class="s2">&quot;kafka:OffsetCommit&quot;</span><span class="p">,</span>
 <a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">        </span><span class="s2">&quot;kafka:OffsetFetch&quot;</span>
 <a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">      </span><span class="p">],</span>
-<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">      </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;orders-*&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;arn:stream:kafka:topic:orders-*&quot;</span><span class="p">]</span>
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">      </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;orders-*&quot;</span>
 <a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="w">    </span><span class="p">}</span>
 <a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="w">  </span><span class="p">]</span>
 <a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="p">}</span>
@@ -2485,7 +2501,7 @@
 <a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">      </span><span class="nt">&quot;Effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Deny&quot;</span><span class="p">,</span>
 <a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">      </span><span class="nt">&quot;Action&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">        </span><span class="s2">&quot;kafka:CreateTopic&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:DeleteTopic&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:UpdateTopic&quot;</span><span class="p">,</span>
-<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="w">        </span><span class="s2">&quot;kafka:CreateUser&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:DeleteUser&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:UpdatePassword&quot;</span><span class="p">,</span>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="w">        </span><span class="s2">&quot;kafka:CreateUser&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:DeleteUser&quot;</span><span class="p">,</span>
 <a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="w">        </span><span class="s2">&quot;kafka:CreateGroup&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:DeleteGroup&quot;</span><span class="p">,</span>
 <a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="w">        </span><span class="s2">&quot;kafka:CreatePolicy&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:DeletePolicy&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:UpdateIAM&quot;</span><span class="p">,</span>
 <a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="w">        </span><span class="s2">&quot;kafka:CreateKey&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;kafka:RotateKey&quot;</span><span class="p">,</span>
@@ -2502,7 +2518,7 @@
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;Version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2012-10-17&quot;</span><span class="p">,</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">&quot;Statement&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;Sid&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ProduceAnywhere&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Allow&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;kafka:Produce&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;*&quot;</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;Sid&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;BlockPii&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Deny&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;kafka:Produce&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;pii-*&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;arn:stream:kafka:topic:pii-*&quot;</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;Sid&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;BlockPii&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Effect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Deny&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;kafka:Produce&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;Resource&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pii-*&quot;</span><span class="w"> </span><span class="p">}</span>
 <a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span><span class="p">]</span>
 <a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="p">}</span>
 </code></pre></div>
@@ -2511,7 +2527,7 @@
 <ul>
 <li><strong><code>Condition</code> is parsed but not evaluated.</strong> Authoring conditions today does nothing; the field exists for forward compatibility.</li>
 <li><strong>Anonymous requests</strong> bypass policy evaluation only when authentication is disabled at the listener level; once SASL is enabled, every request is mapped to a user before authorization runs.</li>
-<li><strong>Resource form is asymmetric</strong> between data plane (bare names) and control plane (ARNs). Use both forms in <code>Resource</code>, or use <code>"*"</code>, when a policy spans both surfaces.</li>
+<li><strong>Resource form is asymmetric</strong> between data plane (bare names) and control plane (ARNs). Use the topic name and the cluster ARN in <code>Resource</code>, or <code>"*"</code>, when a policy spans both surfaces.</li>
 </ul>
 
 
@@ -2570,12 +2586,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

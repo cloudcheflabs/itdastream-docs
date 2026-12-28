@@ -1915,7 +1915,7 @@
 
 <h1 id="backup-restore">Backup &amp; Restore</h1>
 <p>ItdaStream can periodically ship its irreplaceable cluster state — the <strong>KMS keystore</strong> and the <strong>IAM</strong> snapshot — to an S3-compatible target. Backups are leader-only, incremental, opt-in, and run on either a fixed interval, a 5-field UNIX cron expression, or both at once.</p>
-<p>The Kafka log data itself is <strong>not</strong> in scope here: the log <em>and the metadata needed to read it</em> (segment list, topics, committed offsets, schemas, job definitions) already live in the configured bucket, so the bucket is protected with the object store's own replication — see <a href="../disaster-recovery/">Disaster Recovery</a>. What this feature backs up is the <em>control-plane</em> state without which a restored broker has no users, no encryption keys, and no audit history.</p>
+<p>The Kafka log data itself is <strong>not</strong> in scope here: the log <em>and the metadata needed to read it</em> (segment list, topics, committed offsets, schemas, job definitions) already live in the configured bucket, so the bucket is protected with the object store's own replication — see <a href="../disaster-recovery/">Disaster Recovery</a>. What this feature backs up is the <em>control-plane</em> state without which a rebuilt cluster has no users and no encryption keys.</p>
 <h2 id="configuration">Configuration</h2>
 <p>The <code>Backup &amp; Restore</code> page in the admin UI exposes the full configuration:</p>
 <ul>
@@ -1925,7 +1925,7 @@
 <li><strong>Path-style addressing</strong> — required for ShannonStore / MinIO destinations.</li>
 <li><strong>Interval (minutes)</strong> — how often the scheduled backup runs.</li>
 <li><strong>Cron</strong> — optional 5-field UNIX cron expression (e.g. <code>0 2 * * *</code> for daily at 02:00). Coexists with the interval rule — both can be set, whichever comes due first fires the backup.</li>
-<li><strong>Retention (days)</strong> — how long the visible history is kept.</li>
+<li><strong>Retention (days)</strong> — stored with the configuration, but nothing is deleted by it: old backups stay in the bucket until you remove them. A later backup may point at blobs of an older backup id (<a href="#incremental-by-design">incremental</a>), so do not expire them by age alone: keep every id that a manifest you need refers to.</li>
 </ul>
 <p>The same page has a <strong>Backup Now</strong> button (triggers an immediate run) and a <strong>Restore</strong> button on each row of the available-backups list.</p>
 <h3 id="cron-vs-interval">Cron vs. Interval</h3>
@@ -1935,6 +1935,7 @@
 <li><strong>Cron</strong> is wall-clock based, evaluated in the leader's local time zone.</li>
 </ul>
 <p>The first sighting after the cron is set, or after a leader handoff, <strong>arms from "now"</strong> — ItdaStream does not back-fire missed cron times on startup. An invalid cron is rejected with HTTP 400 at config-save time.</p>
+<p>The time of the last backup, the run history and the hashes used for <a href="#incremental-by-design">incremental uploads</a> are kept in the leader's memory. After the leader restarts or changes, the first interval backup runs right away, uploads every store again, and the history starts empty.</p>
 <h2 id="backups-are-encrypted">Backups Are Encrypted</h2>
 <p>The IAM snapshot holds every access key's secret key and <code>ITOK</code> token, the password hashes and the SSO secrets (OIDC client secret, LDAP bind password, SAML SP private key). It is therefore never written in the clear:</p>
 <table>
@@ -1966,10 +1967,11 @@
 <p>The <strong>backup configuration is not part of the backup</strong> — it holds the backup bucket's own secret key, which must never be written into the bucket it protects.</p>
 <p>A backup needs an initialized KMS: without one the run is refused (status <code>ERROR</code>, "KMS is not initialized") instead of writing the IAM state unencrypted. To restore a backup on a rebuilt cluster you need the same master key the backed-up cluster used, because <code>kms.bin</code> — and through it <code>iam.bin</code> — can only be opened with it.</p>
 <h2 id="incremental-by-design">Incremental by Design</h2>
-<p>Each backup writes a <code>manifest.json</code> under <code>s3://&lt;bucket&gt;/&lt;prefix&gt;/&lt;backupId&gt;/</code>, plus a content-addressed blob per snapshotted store. SHA-256 of the store's plaintext is the key (the encrypted bytes differ on every run): if a store's hash matches the previous run, the manifest entry points at the prior backup id and no PUT happens for that store. A re-run with no cluster activity uploads only the new manifest.</p>
+<p>Each backup writes a <code>manifest.json</code> under <code>s3://&lt;bucket&gt;/&lt;prefix&gt;/&lt;backupId&gt;/</code>, plus one blob per snapshotted store (<code>kms.bin</code>, <code>iam.bin</code>). The manifest records the SHA-256 of the store's plaintext (the encrypted bytes differ on every run): if a store's hash matches the previous run, the manifest entry points at the prior backup id and no PUT happens for that store. A re-run with no cluster activity uploads only the new manifest.</p>
 <p>A backup id is a millisecond timestamp + short UUID — so the visible list sorts newest-first by string compare.</p>
 <h2 id="restore">Restore</h2>
 <p>The available-backups list shows every backup id present at the configured prefix, newest first. <strong>Restore</strong> is destructive — it overwrites the live KMS and IAM stores with whichever snapshot the chosen backup id points to (possibly an older backup id, per the incremental layout). The admin UI confirms before proceeding.</p>
+<p>Listing and restoring read the bucket of the current backup configuration. On a rebuilt cluster, save that configuration with backups <strong>enabled</strong> first, then restore.</p>
 <p>The KMS keystore is restored first, then the IAM snapshot is decrypted with it. Restore is leader-only: the leader imports the snapshot, persists it and broadcasts it, so every follower serves the restored KMS keys and IAM state right away (and the leader keeps it across a restart). The backup configuration in force at restore time is kept — restoring an old snapshot does not point future backups at an old bucket or old credentials.</p>
 <h3 id="backups-from-older-versions">Backups from older versions</h3>
 <p>Before this change <code>iam.bin</code> was written as <strong>plaintext JSON</strong>, and it also carried the backup configuration. Restore still accepts such a backup (bytes starting with <code>{</code>) and logs a warning, so existing backups keep working. But anyone who could read the backup bucket could read those objects, so if you have backups taken by an older version:</p>
@@ -2010,7 +2012,7 @@
 <tr>
 <td><code>GET</code></td>
 <td><code>/admin/api/backup/history</code></td>
-<td>Last 100 history entries</td>
+<td>The last 100 runs since this leader took over</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -2020,7 +2022,7 @@
 <tr>
 <td><code>POST</code></td>
 <td><code>/admin/api/backup/restore</code></td>
-<td>Restore from <code>{backupId}</code></td>
+<td>Restore from <code>{backupId}</code>; answers <code>{"restored": true\|false, "backupId"}</code> with <code>200</code> either way</td>
 </tr>
 </tbody>
 </table>
@@ -2083,12 +2085,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

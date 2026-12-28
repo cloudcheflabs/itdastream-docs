@@ -1981,7 +1981,7 @@ Java. Before installing, make sure the following are available.</p>
 </tr>
 <tr>
 <td><strong>ZooKeeper</strong></td>
-<td>Used for cluster coordination &mdash; broker membership, controller (leader) election, topic metadata, consumer group offsets. A bundled ZooKeeper is included in the distribution for local use.</td>
+<td>Used for cluster coordination &mdash; broker membership, controller (leader) election, write fences, streaming job assignment. Topic metadata and consumer group offsets are kept in the bucket. A bundled ZooKeeper is included in the distribution for local use.</td>
 </tr>
 <tr>
 <td><strong>S3-compatible storage</strong></td>
@@ -2014,7 +2014,10 @@ bucket are reachable.</p>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>├── bin/        # start/stop scripts and Kafka-compatible CLI tools
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>├── conf/       # configuration files
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>├── lib/        # broker and dependency JARs
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>└── logs/       # broker log output
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>├── sdk/        # Streaming SDK JAR
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>├── admin-ui/   # admin console
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>├── data/       # local state (created by the broker)
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>└── logs/       # broker log output
 </code></pre></div>
 <h2 id="step-2-prepare-object-storage">Step 2. Prepare Object Storage</h2>
 <p>Create an S3 bucket that ItdaStream will use to store all topic data, along
@@ -2130,9 +2133,9 @@ path are all working.</p>
 <li>Start each broker with <code>bin/start-broker.sh</code>.</li>
 </ol>
 <p>Brokers discover one another through ZooKeeper, one is elected as the
-controller, and clients are automatically routed to partition leaders. No
-broker carries a persistent identity &mdash; a broker ID is derived from its
-IP and port.</p>
+controller, and clients are automatically routed to partition leaders. A
+broker ID is derived from the broker's IP and port on its first start and kept in
+<code>itdastream.broker.id.file</code> (in the data directory); later starts reuse it.</p>
 <p>Partition leadership is <strong>assigned, not elected</strong>: every metadata response
 spreads a topic's partitions across the brokers that are currently serving. A
 broker that joins takes a share on the next refresh, with no data to copy
@@ -2153,7 +2156,8 @@ stops. <code>bin/stop-broker.sh</code> does this on its own too &mdash; see
 <p>A container image can be built from the source repository's <code>Dockerfile</code>.
 Run the container with the same <code>ITDASTREAM_*</code> environment variables, and
 publish the Kafka port (<code>9092</code>) and the admin port (<code>8080</code>). A reachable
-ZooKeeper and S3 endpoint are still required.</p>
+ZooKeeper and S3 endpoint are still required. Always pass your own
+<code>ITDASTREAM_MASTER_KEY</code>; do not run with the value built into the image.</p>
 <h2 id="stopping-the-servers">Stopping the Servers</h2>
 <p>Stop the broker and ZooKeeper when finished.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>bin/stop-broker.sh
@@ -2232,12 +2236,10 @@ set <code>itdastream.broker.drain.pause.ms=0</code> for a development box if tha
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

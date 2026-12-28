@@ -1591,17 +1591,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#verified" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Verified
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#see-also" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1916,8 +1905,6 @@ that timed out and retried leaves the batch in the log twice, even with
 the object store's upload latency, and watch the broker log for
 <code>acks=all produce ... not in object storage</code> warnings.</p>
 </div>
-<p>Measured on a 3-broker cluster on ShannonStore, 500 records/s: acks=1 p50 6 ms / p99 33 ms,
-acks=all p50 60 ms / p99 150 ms.</p>
 <h2 id="acks1">acks=1</h2>
 <p>The batch is staged under the offsets the broker assigns it, and the staging store's WAL is fsynced
 before the acknowledgement. Concurrent producers share one fsync (group commit). A staging failure
@@ -1972,39 +1959,6 @@ new offsets, instead of being dropped.</p>
 <p>The consequence for acks=1: an acknowledged record can end up at a different offset than the one
 it was acknowledged with, if leadership moved before it was flushed. With acks=all the offset in the
 acknowledgement is final.</p>
-<h2 id="verified">Verified</h2>
-<p><code>tests/durability-e2e.sh</code>: every produced value is unique, every acknowledgement is recorded, and
-the topic is read back and compared exactly.</p>
-<table>
-<thead>
-<tr>
-<th>Scenario</th>
-<th>Result</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>acks=all, a broker's container and volume removed mid-stream (300 records/s)</td>
-<td>16,456 acknowledged, 0 missing, every offset as acknowledged</td>
-</tr>
-<tr>
-<td>acks=1, all three brokers killed -9</td>
-<td>3,000 acknowledged, 0 missing (replayed from staging)</td>
-</tr>
-<tr>
-<td>acks=1, one broker killed holding unflushed records; others write the same offsets; it returns</td>
-<td>5,000 acknowledged, 0 missing (981 moved past the other writes)</td>
-</tr>
-<tr>
-<td>acks=0</td>
-<td>completes; the connection is not blocked</td>
-</tr>
-<tr>
-<td>ZooKeeper lost entirely and recreated empty</td>
-<td>topics, data and group offsets back from the bucket</td>
-</tr>
-</tbody>
-</table>
 <h2 id="see-also">See also</h2>
 <ul>
 <li><a href="../staging-store/">Crash Recovery with Staging Store</a></li>
@@ -2067,12 +2021,10 @@ the topic is read back and compared exactly.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

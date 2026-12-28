@@ -1829,7 +1829,7 @@
 <ul>
 <li><strong>Three-tier write path</strong>: In-memory WriteBuffer (16MB/partition) → RocksDB Staging Store (local crash recovery) → S3 Object Storage (permanent)</li>
 <li><strong>S3 compatibility</strong>: Works with AWS S3, MinIO, ShannonStore, and any S3-compatible object storage</li>
-<li><strong>Flush triggers</strong>: Buffer full (16MB) or time-based flush (5s interval, 5min max latency)</li>
+<li><strong>Flush triggers</strong>: Buffer full (16MB), oldest record 5 minutes old (checked every 5s), or an <code>acks=all</code> produce waiting (<a href="../durability/">Durability</a>)</li>
 </ul>
 <h2 id="what-statelessness-actually-buys">What statelessness actually buys</h2>
 <p>The point of keeping the log in object storage is not storage cost. It is that <strong>a broker owns nothing</strong>, so removing one is not a handover.</p>
@@ -1838,7 +1838,7 @@
 <li><strong>Scaling in</strong> is stopping a process, and <a href="../broker-drain/">draining</a> makes it invisible to clients before it stops rather than after.</li>
 <li><strong>Losing a broker</strong> costs whatever was in its write buffer and not yet flushed — which its <a href="../staging-store/">staging store</a> replays when it comes back.</li>
 </ul>
-<p>The cost is on the read path: reads are served from flushed segments, so a record is acknowledged before it is readable. A consumer at the very tail trails the producer by at most one flush interval (<code>itdastream.storage.write.flush.interval.ms</code>, default 5s). That is the trade the design makes — durability and broker-independence at the cost of a few seconds of read visibility.</p>
+<p>The cost is latency to the object store: an <code>acks=all</code> produce waits for the upload, and a read of old data that is not in the <a href="../caching/">segment cache</a> fetches the segment from S3. Recent records do not pay it — the partition leader serves what it has not flushed yet from its write buffer.</p>
 
 
 
@@ -1896,12 +1896,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

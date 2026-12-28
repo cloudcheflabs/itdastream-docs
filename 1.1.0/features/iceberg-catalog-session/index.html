@@ -1912,6 +1912,12 @@ are absent too, Iceberg uses the default AWS credentials provider chain (instanc
 environment, SSO) — the usual case under an IAM role.
 </code></pre></div>
 <hr />
+<div class="admonition note">
+<p class="admonition-title">With credentials issued by the catalog</p>
+<p>A Polaris connection used with <a href="../connections/"><code>s3.credentials=vended</code></a> signs in as the user whose
+token or <code>accessKey:secretKey</code> is in <code>catalog.rest.token</code>. The client id and secret are not used, and
+the renewal below does not apply.</p>
+</div>
 <h2 id="how-the-token-is-renewed">How the token is renewed</h2>
 <p>The Iceberg client schedules a background refresh at roughly 90% of the token's lifetime, and
 renews with one of two OAuth2 grants:</p>
@@ -1962,7 +1968,7 @@ renews with one of two OAuth2 grants:</p>
 identity provider that does not implement it fails every exchange while <code>client_credentials</code>
 would have worked. <strong>Turning the exchange off is the fix for that case, and only that case.</strong></p>
 <div class="admonition info">
-<p class="admonition-title">Measured against Apache Polaris 1.4.1</p>
+<p class="admonition-title">Apache Polaris</p>
 <p>Polaris implements the token-exchange grant. It accepts the exchange with either Bearer or
 Basic authentication, accepts it even when the subject token has already expired, and
 issuing a new token does not invalidate the old one. Both switches therefore keep the
@@ -1974,7 +1980,8 @@ Do not change them expecting to cure a token-expiry problem; the cause is below.
 <p>A connection configured with <code>catalog.rest.token</code> but no client id/secret has nothing to
 re-authenticate with: Iceberg's expired-token path gives up immediately without a
 credential, and neither can ItdaStream sign in again. Once that token expires, every
-catalog call fails until the broker is restarted with a fresh one. The broker logs a
+catalog call fails until a fresh token is saved on the connection; running jobs pick it up at their
+next sign-in, without a restart. The broker logs a
 warning about this at connection setup rather than letting you discover it an hour later.
 Configure <code>catalog.rest.client_id</code> / <code>catalog.rest.client_secret</code> instead.</p>
 </div>
@@ -2080,12 +2087,10 @@ failing repeatedly at the identity provider — but the job keeps running either
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

@@ -1934,7 +1934,7 @@
 
 
 <h1 id="architecture">Architecture</h1>
-<p>ItdaStream is a high-performance, distributed streaming platform designed to provide a Kafka-compatible interface while leveraging Cloud-Native Tiered Storage. It decoupling compute from
+<p>ItdaStream is a high-performance, distributed streaming platform designed to provide a Kafka-compatible interface while leveraging Cloud-Native Tiered Storage. It decouples compute from
 storage by using S3-compatible object storage as its primary persistence layer, while maintaining extreme performance for real-time workloads through a custom NIO-based storage engine.</p>
 <h2 id="itdastream-architecture">ItdaStream Architecture</h2>
 <h3 id="core-philosophy">Core Philosophy</h3>
@@ -1956,7 +1956,7 @@ storage by using S3-compatible object storage as its primary persistence layer, 
 <ul>
 <li>Write Path: Messages are first written to a Memory Write Buffer and persisted to a local RocksDB instance (WAL fsynced). The acknowledgement follows the producer's <code>acks</code>: <code>acks=1</code> after the local write, <code>acks=all</code> after the batch is in object storage — see <a href="../../features/durability/">Durability</a>.</li>
 <li>S3 Flush: Background workers aggregate memory segments into immutable objects and flush them to S3 once they reach a size threshold or time limit.</li>
-<li>Read Path: every read is served from <strong>flushed segments</strong>, with an in-memory segment cache in front of the object store so repeated tail reads rarely pay for a round trip. Records still sitting in a write buffer are not yet readable — they become visible at the next flush, bounded by <code>itdastream.storage.write.flush.interval.ms</code> (default 5s). A consumer at the very tail of a partition therefore trails the producer by at most one flush interval.</li>
+<li>Read Path: a read is served from flushed segments, with an in-memory segment cache in front of the object store so repeated tail reads rarely pay for a round trip, and from the partition leader's write buffer for the records not flushed yet. A consumer at the tail does not wait for a flush.</li>
 </ul>
 <h4 id="metadata-coordination">Metadata &amp; Coordination</h4>
 <p>The metadata needed to read the log — the segment list, topics, committed consumer offsets, schemas and streaming job definitions — is kept in the bucket next to the log, so the bucket alone can be served by another cluster (<a href="../../features/disaster-recovery/">Disaster Recovery</a>). Apache ZooKeeper is used for coordination only, and RocksDB for local caching.</p>
@@ -1965,12 +1965,12 @@ storage by using S3-compatible object storage as its primary persistence layer, 
 <li>Controller Election: one broker wins a Curator leader election and records itself at <code>/controller</code>. The controller owns work that must happen exactly once — topic creation, streaming job assignment, checkpoint coordination.</li>
 <li>Partition Leadership is <strong>assigned, not elected.</strong> Every metadata response spreads the topic's partitions across the brokers that are currently serving, by position in the sorted broker list. There is no per-partition election and no leadership znode, because there is nothing to elect over: the log lives in object storage, so any broker can serve any partition. Leadership here is load spreading, not ownership.</li>
 <li>Draining: a broker that is shutting down marks itself draining in its own registration, and every broker leaves it out of the metadata it hands clients. See <a href="../../features/broker-drain/">Broker Drain</a>.</li>
-<li>KMS Integration: Manages data encryption keys (DEK) derived from a Master Key, ensuring every topic can have its own encryption lifecycle.</li>
+<li>KMS Integration: a versioned key hierarchy under the master key encrypts what a broker keeps on local disk (the staging store, IAM, connections) and the snapshots brokers exchange. See <a href="../../features/kms/">KMS</a>.</li>
 </ul>
 <h4 id="streaming-engine">Streaming Engine</h4>
 <p>A built-in, Flink-style streaming layer that runs on the brokers themselves.</p>
 <ul>
-<li>The controller broker acts as the <strong>master</strong> (job assignment + checkpoint coordination) and every other broker acts as a <strong>worker</strong> (running consumer-thread executors).</li>
+<li>The controller broker acts as the <strong>master</strong> (job assignment + checkpoint coordination) and every broker, the controller included, acts as a <strong>worker</strong> (running consumer-thread executors).</li>
 <li>Pipelines move data from a topic to Iceberg and other sinks with exactly-once semantics for transactional sinks, configured no-code in the Admin UI or via the Java SDK. See <a href="../../features/streaming/">Streaming</a>.</li>
 </ul>
 <h4 id="admin-ui-control-center">Admin UI (Control Center)</h4>
@@ -1985,14 +1985,14 @@ storage by using S3-compatible object storage as its primary persistence layer, 
 <li>Validation: The Broker validates the request.</li>
 <li>Local Append: Data is appended to the active Write Buffer.</li>
 <li>Local Durability: The batch is staged in the local RocksDB and the WAL fsynced. With <code>acks=1</code> the ACK is returned here; with <code>acks=all</code> it is returned after the background upload below.</li>
-<li>Background Upload: Once the segment is full (e.g., 16MB), it is encrypted and uploaded to S3.</li>
+<li>Background Upload: Once the segment is full (e.g., 16MB), it is uploaded to S3.</li>
 </ul>
 <p>The Read Path (Fetch)</p>
 <ul>
 <li>Client Request: A Kafka Consumer requests data at a specific offset.</li>
-<li>Cache Hit (Hot Data): If the data is in the Memory Buffer or Local RocksDB, it is served instantly (sub-millisecond latency).</li>
+<li>Cache Hit (Hot Data): If the data is in the write buffer or the segment cache, it is served from memory.</li>
 <li>Cache Miss (Cold Data): If the data is older, the LogStore fetches the relevant segment from S3.</li>
-<li>Streaming Delivery: Data is streamed back to the consumer using Zero-Copy principles where possible.</li>
+<li>Streaming Delivery: The record batches are returned to the consumer as they were stored.</li>
 </ul>
 <h3 id="key-advantages">Key Advantages</h3>
 <p>Separation of Storage and Compute</p>
@@ -2061,12 +2061,10 @@ traffic.</li>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

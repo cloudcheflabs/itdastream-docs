@@ -1777,12 +1777,13 @@
 
 
 <h1 id="monitoring-and-metrics">Monitoring and Metrics</h1>
-<p>ItdaStream collects and exposes comprehensive system and application metrics for monitoring and alerting.</p>
+<p>ItdaStream collects and exposes system and request metrics for monitoring and alerting.</p>
 <ul>
-<li><strong>Metrics collected</strong>: CPU, memory, disk I/O, network throughput, per-API TPS/latency, cache hit rate, S3 latencies</li>
-<li><strong>Storage</strong>: Time-series in RocksDB, controller aggregates from all brokers every 30s, 7-day retention</li>
-<li><strong>Prometheus</strong>: <code>/metrics</code> endpoint with Gauges, Counters, and Histograms grouped by broker ID</li>
-<li><strong>JMX</strong>: Automatic JMX Reporter for Java management tools</li>
+<li><strong>Metrics collected</strong>: process CPU, JVM heap and host memory, network packets and bytes in and out, and Kafka requests per second, in total and per API</li>
+<li><strong>Storage</strong>: Time-series in RocksDB, controller aggregates from all brokers every 30s (<code>itdastream.metrics.collector.interval.ms</code>), 7-day retention (<code>itdastream.metrics.retention.days</code>)</li>
+<li><strong>Prometheus</strong>: <code>GET /metrics</code> on every broker's admin port, without authentication, returns that broker's gauges and counters; scrape every broker</li>
+<li><strong>JMX</strong>: the same metrics under the domain <code>com.cloudcheflabs.itdastream</code></li>
+<li><strong>OpenTelemetry</strong>: request duration, streaming and commit metrics, logs and traces can be sent to an OTLP receiver — see <a href="../telemetry-export/">OpenTelemetry Export</a></li>
 <li><strong>Admin console</strong>: the dashboard charts the collected metrics; the <a href="../cluster-topology/">Cluster Topology</a> page shows every broker and every ZooKeeper server with its role, health, connections, latency and zxid</li>
 </ul>
 
@@ -1842,12 +1843,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

@@ -1829,7 +1829,7 @@
 <ul>
 <li><strong>Rebalance protocol</strong>: EMPTY → PREPARING_REBALANCE → COMPLETING_REBALANCE → STABLE, with generation ID tracking</li>
 <li><strong>Session management</strong>: Heartbeat-based liveness detection with configurable timeout; automatic rebalance on member join/leave</li>
-<li><strong>Offset management</strong>: Per-group, per-partition offset storage in ZooKeeper with leader epoch tracking</li>
+<li><strong>Offset management</strong>: Per-group, per-partition offsets stored in the bucket next to the log</li>
 </ul>
 <h2 id="one-coordinator-per-group-cluster-wide">One coordinator per group, cluster-wide</h2>
 <p>Group membership lives in the coordinating broker's memory, so every member of a group must talk to the same broker. <code>FindCoordinator</code> answers with the same broker for a group id no matter which broker is asked: it picks one by <strong>rendezvous hashing</strong> of the group id over the live brokers, skipping draining brokers while any other is serving. A broker joining or leaving moves only the groups it gains or loses.</p>
@@ -1837,7 +1837,8 @@
 <p>This matters for streaming jobs too: each executor's consumer bootstraps to the broker it runs on, and with parallelism above one the executors sit on different brokers. They still form one group, share the partitions, and each record is processed once.</p>
 <p><code>DeleteGroups</code> (<code>kafka-consumer-groups.sh --delete</code>) removes a group without members together with its committed offsets; it is answered by the group's coordinator like the membership requests (<a href="../kafka-compatible/#deleting-a-consumer-group">Deleting a Consumer Group</a>).</p>
 <p>A member's metadata — a consumer's subscription and owned partitions, a Kafka Connect worker's config offset — is taken from its latest <code>JoinGroup</code>, so the group leader always assigns from what the members currently report.</p>
-<p>Committed offsets are stored in ZooKeeper, so <code>OffsetCommit</code> / <code>OffsetFetch</code> work on any broker and survive a coordinator move.</p>
+<p>Committed offsets are stored in the bucket, one object per group (in ZooKeeper only with <code>itdastream.metadata.storage=zookeeper</code>), so <code>OffsetCommit</code> / <code>OffsetFetch</code> work on any broker and survive a coordinator move.</p>
+<p>After the coordinating broker restarts or the coordinator moves, a group without members is not listed by <code>kafka-consumer-groups.sh --list</code>, and <code>--describe</code> answers that it does not exist, until a member joins again. Its committed offsets are kept: the group resumes where it committed.</p>
 
 
 
@@ -1895,12 +1896,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

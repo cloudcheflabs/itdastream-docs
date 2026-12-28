@@ -809,6 +809,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#opentelemetry-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OpenTelemetry Export
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#license" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        License
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2061,6 +2083,10 @@
 <td>Reloads the topic list and sizes.</td>
 </tr>
 <tr>
+<td>Search, page buttons</td>
+<td>The list comes a page at a time; the search finds topics by name on every page.</td>
+</tr>
+<tr>
 <td><strong>New Topic</strong></td>
 <td>Side panel with <em>Topic Name</em> and <em>Number of Partitions</em>. Names follow Kafka's rule (letters, digits, <code>.</code>, <code>_</code>, <code>-</code>, up to 249 characters); an existing name is refused with <em>already exists</em>.</td>
 </tr>
@@ -2089,7 +2115,7 @@
 <li><strong>Broker table</strong> — id, host / IP, Kafka port, admin port, status (<em>Serving</em> / <em>Draining</em>).</li>
 <li><strong>Drain / Resume</strong> (administrators) — opens a confirmation explaining the effect. A draining broker is left out of the metadata clients receive and gives up partition leadership; requests already on their way are still answered. <strong>Resume</strong> puts it back. The last serving broker cannot be drained (button disabled). When a broker resumes, it catches up with whatever the other brokers wrote to its partitions meanwhile. See <a href="../../features/broker-drain/">Broker Drain</a>.</li>
 <li><strong>Log View</strong> (administrators) — a live tail of that broker's log, fetched through the broker you are on. <em>LIVE STREAM / PAUSED</em> toggles polling, the refresh icon reloads from the start, the footer shows buffered lines, the offset and whether auto-scroll is on (scroll up to pause it).</li>
-<li><strong>ZooKeeper Ensemble</strong> — the connect string and chroot, <em>N of M Servers Up</em> with quorum, and per server: role (leader / follower / observer / standalone), status (a server that does not answer shows <em>Down</em> with the reason), version, connections, latency, zxid and znode count. The footer shows this broker's own ZooKeeper session (state, server, session id, timeout).</li>
+<li><strong>ZooKeeper Ensemble</strong> — the connect string and chroot, <em>N of M Servers Up</em> with quorum, and per server: its server id (<code>myid</code>), role (leader / follower / observer / standalone), status (a server that does not answer shows <em>Down</em> with the reason), version, connections, latency, zxid and znode count. A red line above the table names a duplicate or mismatched server id. The footer shows this broker's own ZooKeeper session (state, server, session id, timeout). See <a href="../../features/cluster-topology/#server-ids-myid">Cluster Topology</a>.</li>
 </ul>
 <hr />
 <h2 id="log-storage">Log Storage</h2>
@@ -2130,7 +2156,7 @@
 </tr>
 <tr>
 <td>Source Topic, Parallelism, Format</td>
-<td>Topic to consume, consumer count, <code>json</code> or <code>avro</code>.</td>
+<td>Topic to consume, consumer count, <code>json</code> or <code>avro</code>. An <code>avro</code> job also needs the registry's address, which this form does not have: submit it over REST (<a href="../../features/schema-registry/#using-it-with-avro-streaming-jobs">Schema Registry</a>).</td>
 </tr>
 <tr>
 <td>Sink Type</td>
@@ -2143,6 +2169,10 @@
 <tr>
 <td>Iceberg: Write mode</td>
 <td>Append, Upsert, CDC apply (SCD 1; delete Hard / Soft / Ignore, op column <code>__op</code>) or History (SCD 2; valid from / valid to / current columns, optional change time column and deleted flag — sets parallelism 1). See <a href="../../features/iceberg-write-modes/">Iceberg Write Modes</a>.</td>
+</tr>
+<tr>
+<td>Iceberg: S3 credentials for this job</td>
+<td><em>As the connection says</em>, Static or Vended (<a href="../../features/connections/">Connection Registry</a>).</td>
 </tr>
 <tr>
 <td>Iceberg: WAP branch</td>
@@ -2167,9 +2197,9 @@
 </tbody>
 </table>
 <h3 id="active-jobs">Active Jobs</h3>
-<p>Each card shows topic, parallelism, format, status, sink, target and connection.</p>
+<p>Each card shows topic, parallelism, format, status, sink, target and connection, and for Iceberg the write mode and S3 credentials, and who submitted the job.</p>
 <ul>
-<li><strong>View live logs</strong> (terminal icon) — opens the job log viewer: the merged log of every broker running the job, refreshed every 2 seconds, with a <strong>LIVE</strong> badge, a line count, <em>auto-scroll</em>, <strong>Download</strong> (saves <code>&lt;job name&gt;.log</code>) and <strong>Close</strong>.</li>
+<li><strong>View live logs</strong> (terminal icon) — opens the job log viewer: the merged log of every broker running the job, refreshed every 2 seconds, with a <strong>LIVE</strong> badge, a line count (the last 1,200 lines are shown), <em>auto-scroll</em>, <strong>Download</strong> (saves <code>&lt;job name&gt;.log</code>) and <strong>Close</strong>.</li>
 <li><strong>Kill job</strong> (bin, administrators) — after a confirmation, stops and deletes the job. The call returns once every broker has stopped the job's threads (bounded by <code>itdastream.admin.streaming.kill.wait.ms</code>), so nothing produced after the kill is processed. Records not yet committed since the last checkpoint are not written. The job's log history is kept.</li>
 </ul>
 <h3 id="log-history">Log History</h3>
@@ -2206,7 +2236,7 @@
 </ul>
 <h3 id="policies">Policies</h3>
 <ul>
-<li><strong>New Policy</strong> — a name and an IAM JSON document; <em>Governance Template</em> fills in a starting document (AdministratorAccess, FullAccess, ReadOnly, ProducerAccess, ConsumerAccess, topic-specific producer/consumer). Invalid JSON or a document without <code>Statement</code> is refused with the reason.</li>
+<li><strong>New Policy</strong> — a name and an IAM JSON document; <em>Governance Template</em> fills in a starting document (AdministratorAccess, FullAccess, ReadOnly, ProducerAccess, ConsumerAccess, topic-specific producer/consumer). In the topic-specific templates replace the <code>Resource</code> with the bare topic name: Kafka clients are checked against the name, not an ARN (<a href="../../features/iam-policy/#data-plane-resources-are-bare-topic-names">IAM Policy Reference</a>). Invalid JSON or a document without <code>Statement</code> is refused with the reason.</li>
 <li><strong>Edit</strong> (hover the card) — the name is fixed; <em>Apply Governance Changes</em> saves the document.</li>
 <li><strong>Delete</strong> (hover the card) — not available for <code>AdministratorAccess</code>.</li>
 </ul>
@@ -2219,7 +2249,7 @@
 <li><strong>Save (N)</strong> — counts the changed fields; nothing is saved until you click it.</li>
 <li><strong>Test the connection / Check the configuration / Test the bind</strong> — asks the server to try the provider and shows the result or the provider's error.</li>
 <li><strong>SAML: This cluster's SP metadata</strong> — downloads <code>itdastream-sp-metadata.xml</code> for your identity provider. <strong>Generate an SP keypair</strong> creates the signing key. Paste the provider's metadata XML and click <strong>Read the provider's metadata</strong> to fill the IdP entity id, sign-on URL and signing certificate.</li>
-<li><strong>Identity mapping</strong> — map provider groups to ItdaStream groups (<code>ops=admin-group</code>), whether unmapped identities may sign in, and the federated session length.</li>
+<li><strong>Identity mapping</strong> — map provider groups to ItdaStream groups (<code>ops:admin-group</code>), whether unmapped identities may sign in, and the federated session length.</li>
 </ul>
 <hr />
 <h2 id="security-kms">Security &amp; KMS</h2>
@@ -2234,11 +2264,17 @@
 <h2 id="backup-restore">Backup &amp; Restore</h2>
 <p>Operators only (<code>kafka:ManageBackup</code>). Snapshots the KMS keystore and IAM state to S3, the IAM state KMS-encrypted (a backup is refused while the KMS is not initialized). See <a href="../../features/backup/">Backup &amp; Restore</a>.</p>
 <ul>
-<li><strong>Configuration</strong> — <em>Enable backup feature</em>, S3 endpoint / region / bucket / prefix / access key / secret key, interval (minutes), retention (days), cron (5-field, optional; an invalid expression is refused) and path-style addressing (required for ShannonStore / MinIO). The secret is stored but never shown again: the field reads <em>(unchanged — paste to overwrite)</em>. The configuration is stored cluster-wide, encrypted, so every broker shows it and a new leader keeps it.</li>
+<li><strong>Configuration</strong> — <em>Enable backup feature</em>, S3 endpoint / region / bucket / prefix / access key / secret key, interval (minutes), retention (days; stored, but old backups are not deleted — see <a href="../../features/backup/#configuration">Backup &amp; Restore</a>), cron (5-field, optional; an invalid expression is refused) and path-style addressing (required for ShannonStore / MinIO). The secret is stored but never shown again: the field reads <em>(unchanged — paste to overwrite)</em>. The configuration is stored cluster-wide, encrypted, so every broker shows it and a new leader keeps it.</li>
 <li><strong>Save</strong> stores the configuration; <strong>Backup Now</strong> (enabled only when backups are enabled) runs a backup on the leader.</li>
 <li><strong>Available Backups</strong> — backup ids in the bucket, newest first. <strong>Restore</strong> (with confirmation) replaces the KMS and IAM state on every broker with that snapshot. The current backup configuration is kept.</li>
 <li><strong>Recent Runs</strong> — status (<code>OK</code> / <code>ERROR</code> / <code>RUNNING</code>), trigger (<code>manual</code>, <code>scheduled</code>, <code>cron</code>), start time, uploaded / reused stores and bytes. A failed run shows its error message under the status.</li>
 </ul>
+<hr />
+<h2 id="opentelemetry-export">OpenTelemetry Export</h2>
+<p>Administrators only. Sends the brokers' own logs, traces and metrics to an OTLP receiver: the <strong>Send telemetry</strong> switch, <em>Endpoint</em>, <em>Token</em>, <em>What to send</em>, <em>Least severe log level</em>, <em>Share of traces (0 – 1)</em> and <em>Metrics every (seconds)</em>. <strong>Send a test line</strong> shows the receiver's answer, <strong>Save</strong> applies the settings to every broker without a restart, and the table shows for each node what was sent and dropped. See <a href="../../features/telemetry-export/">OpenTelemetry Export</a>.</p>
+<hr />
+<h2 id="license">License</h2>
+<p>Shows whether the cluster runs its evaluation or a license: type, customer, expiry and days left, and <em>Writes are refused</em> once it has ended. Administrators paste a key under <strong>Enter a license key</strong> and click <strong>Apply key</strong>; it is in force on every broker at once. From 30 days before the end a banner appears on every page. See <a href="../../features/license/">License</a>.</p>
 
 
 
@@ -2296,12 +2332,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

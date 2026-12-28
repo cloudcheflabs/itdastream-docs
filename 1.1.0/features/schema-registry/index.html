@@ -1866,9 +1866,9 @@
 <h1 id="schema-registry">Schema Registry</h1>
 <p>ItdaStream ships with a small <strong>built-in schema registry</strong> exposed through the admin API. It
 stores versioned schemas (Avro by default) under a subject name and hands each registered schema a
-cluster-unique integer <strong>schema id</strong>. The streaming engine uses it to decode Avro records on the
-<a href="../streaming-no-code/">no-code</a> and <a href="../streaming-sdk/">SDK</a> Kafka → Iceberg paths, and any
-application can register and look up schemas over REST.</p>
+cluster-unique integer <strong>schema id</strong>. Any application can register and look up schemas over REST. Avro streaming
+jobs read their schemas from a Confluent-compatible registry — see
+<a href="#using-it-with-avro-streaming-jobs">below</a>.</p>
 <p>There is no separate service to deploy — the registry is part of the broker's admin HTTP server
 (default port <code>8080</code>), and its data is shared across the whole cluster.</p>
 <h2 id="how-it-is-stored">How it is stored</h2>
@@ -1881,12 +1881,15 @@ application can register and look up schemas over REST.</p>
   for fast lookup.</li>
 <li>Registering the same subject again creates the <strong>next version</strong> (<code>version = current versions + 1</code>);
   ids are never reused.</li>
+<li>With <code>itdastream.metadata.storage=bucket</code> (the default) every schema is also written to the bucket next to
+  the log, and a cluster started against an empty ZooKeeper restores its schemas from there
+  (<a href="../disaster-recovery/">Disaster Recovery</a>).</li>
 </ul>
-<p><em>(Source: <code>RocksDbMetadataStore.registerSchema</code> in <code>itdastream-metadata</code>.)</em></p>
 <h2 id="rest-api">REST API</h2>
 <p>All endpoints live under <code>/admin/schemas</code> on the admin HTTP server and require the standard admin
 auth (<code>Authorization: Bearer &lt;JWT&gt;</code> or <code>Authorization: Token &lt;ITOK…&gt;</code> — see
-<a href="../iam/">IAM</a>).</p>
+<a href="../iam/">IAM</a>). Registering needs the IAM action <code>kafka:RegisterSchema</code>; reading only needs a session. A
+subject whose name contains a dot cannot be addressed through these paths.</p>
 <table>
 <thead>
 <tr>
@@ -1937,23 +1940,24 @@ auth (<code>Authorization: Bearer &lt;JWT&gt;</code> or <code>Authorization: Tok
 <p>When a streaming source is configured with <code>format=avro</code>, the executor decodes each Kafka record
 using the <strong>Confluent-style wire format</strong> (a magic byte followed by a 4-byte schema id), resolving
 the id against a schema registry. Point the source at the registry with the <code>schemaRegistryUrl</code>
-field on the source node of the job spec (or <code>Source.kafka(topic).format("avro").property(...)</code> in
-the SDK). The streaming Avro client fetches a schema with <code>GET {schemaRegistryUrl}/schemas/ids/{id}</code>,
-so <code>schemaRegistryUrl</code> must be the base that serves that path — for the built-in registry that is
-<code>http://&lt;broker&gt;:8080/admin</code>.</p>
+field on the <code>kafka</code> node of the job spec, submitted over REST or with <code>bin/submit.sh</code>; it is required
+for <code>avro</code>, and neither the Admin UI form nor the SDK's <code>Source</code> sets it.</p>
+<p>The streaming Avro client fetches a schema with <code>GET {schemaRegistryUrl}/schemas/ids/{id}</code> and sends no
+credentials, so the registry must serve that path without authentication — for example a Confluent
+Schema Registry reachable from the brokers. The built-in registry requires a token on every call and
+cannot be used here.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;avro-events-to-iceberg&quot;</span><span class="p">,</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">&quot;parallelism&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">&quot;kafka&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">&quot;topic&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;events&quot;</span><span class="p">,</span>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">&quot;format&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;avro&quot;</span><span class="p">,</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">&quot;schemaRegistryUrl&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://broker:8080/admin&quot;</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">&quot;schemaRegistryUrl&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://schema-registry:8081&quot;</span>
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="p">},</span>
 <a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="nt">&quot;sink&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;table&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;connectionId&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;prod-iceberg&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;table&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;analytics.events&quot;</span><span class="w"> </span><span class="p">},</span>
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="nt">&quot;commitIntervalMs&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5000</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;checkpointIntervalMs&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5000</span>
 <a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="p">}</span>
 </code></pre></div>
-<p><em>(Source: <code>SchemaRegistryClient</code> and <code>KafkaStreamSource</code> in <code>itdastream-streaming</code>.)</em></p>
 
 
 
@@ -2011,12 +2015,10 @@ so <code>schemaRegistryUrl</code> must be the base that serves that path — for
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

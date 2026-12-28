@@ -2012,7 +2012,7 @@ session renew its token and re-authenticate if a renewal fails — see
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">&quot;Authorization: Bearer </span><span class="nv">$JWT</span><span class="s2">&quot;</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">&#39;Content-Type: application/json&#39;</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">&#39;{&quot;connectionId&quot;:&quot;prod-iceberg&quot;,&quot;type&quot;:&quot;ICEBERG&quot;,&quot;properties&quot;:{</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="s1">        &quot;catalog.rest.uri&quot;:&quot;http://iceberg-rest:8181&quot;,&quot;catalog.rest.flavor&quot;:&quot;rest&quot;,</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="s1">        &quot;catalog.warehouse&quot;:&quot;s3://warehouse/&quot;,&quot;catalog.type&quot;:&quot;rest&quot;,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="s1">        &quot;catalog.warehouse&quot;:&quot;s3://warehouse/&quot;,</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s1">        &quot;s3.endpoint&quot;:&quot;http://minio:9000&quot;,&quot;s3.region&quot;:&quot;us-east-1&quot;,</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="s1">        &quot;s3.accessKey&quot;:&quot;...&quot;,&quot;s3.secretKey&quot;:&quot;...&quot;,&quot;s3.pathStyle&quot;:&quot;true&quot;}}&#39;</span>
 </code></pre></div>
@@ -2026,7 +2026,7 @@ REST catalog:</p>
 </code></pre></div>
 <hr />
 <h2 id="step-3-create-the-streaming-job">Step 3 — Create the streaming job</h2>
-<p>Open <strong>Streaming → New Job</strong> and fill in:</p>
+<p>Open <strong>Streaming Jobs → New Job</strong> and fill in:</p>
 <table>
 <thead>
 <tr>
@@ -2054,7 +2054,7 @@ REST catalog:</p>
 <tr>
 <td>Format</td>
 <td><code>json</code></td>
-<td>or <code>avro</code> (uses the configured Schema Registry)</td>
+<td>or <code>avro</code>, which also needs the registry's address in the job spec: submit such a job <a href="../schema-registry/#using-it-with-avro-streaming-jobs">over REST</a>, the form has no field for it</td>
 </tr>
 <tr>
 <td>Sink Type</td>
@@ -2067,9 +2067,14 @@ REST catalog:</p>
 <td>the connection from Step 1</td>
 </tr>
 <tr>
-<td>Target Table</td>
+<td>Target Table (namespace.table)</td>
 <td><code>analytics.events</code></td>
-<td><code>namespace.table</code></td>
+<td>the namespace must exist</td>
+</tr>
+<tr>
+<td>S3 credentials for this job</td>
+<td>As the connection says</td>
+<td>or Static / Vended for this job only</td>
 </tr>
 <tr>
 <td>Write mode</td>
@@ -2077,9 +2082,9 @@ REST catalog:</p>
 <td>or Upsert / CDC apply (SCD 1) / History (SCD 2) with key columns — see <a href="../iceberg-write-modes/">write modes</a></td>
 </tr>
 <tr>
-<td>Commit / Checkpoint Interval</td>
+<td>Commit / Checkpoint Interval (ms)</td>
 <td><code>5000</code></td>
-<td>exactly-once cadence (ms)</td>
+<td>exactly-once cadence</td>
 </tr>
 <tr>
 <td>Filter / Select</td>
@@ -2089,7 +2094,7 @@ REST catalog:</p>
 </tbody>
 </table>
 <p>Click <strong>Create Job</strong>. Within a few seconds the controller assigns the job's consumer threads to
-the worker brokers and they join the consumer group <code>stream-&lt;jobId&gt;</code>.</p>
+the brokers and they join the consumer group <code>stream-&lt;jobId&gt;</code>.</p>
 <hr />
 <h2 id="step-4-produce-and-verify">Step 4 — Produce and verify</h2>
 <p>Produce JSON to the topic with any Kafka client:</p>
@@ -2100,7 +2105,7 @@ the worker brokers and they join the consumer group <code>stream-&lt;jobId&gt;</
 with any Iceberg engine (Spark, Trino, PyIceberg), or inspect the latest snapshot via the REST
 catalog (<code>total-records</code> in the snapshot summary).</p>
 <p>The job's live status (per-broker thread counts, last completed checkpoint) is available at
-<code>GET /admin/streaming/jobs/{id}</code> and on the Streaming page.</p>
+<code>GET /admin/streaming/jobs/{id}</code>; the <strong>Streaming Jobs</strong> page shows the job and its live log.</p>
 <hr />
 <h2 id="how-it-behaves">How it behaves</h2>
 <ul>
@@ -2110,8 +2115,8 @@ catalog (<code>total-records</code> in the snapshot summary).</p>
   brokers do not each commit — the controller does one commit per checkpoint aggregating every
   broker's files (<a href="../streaming-operations/#single-committer-append-only-iceberg">single-committer</a>),
   so parallelism &gt; 1 never causes Iceberg commit conflicts.</li>
-<li><strong>Format.</strong> <code>json</code> infers columns from the message fields; <code>avro</code> decodes via the Schema
-  Registry. For a fixed target table, keep the message schema stable.</li>
+<li><strong>Format.</strong> <code>json</code> infers columns from the message fields; <code>avro</code> decodes via the schema
+  registry named by <code>schemaRegistryUrl</code> in the job spec. For a fixed target table, keep the message schema stable.</li>
 <li><strong>Write mode.</strong> <strong>Append</strong> adds every record. <strong>Upsert</strong> and <strong>CDC apply</strong> keep one row per key,
   and CDC also applies deletes (<code>__op = d</code>) hard, soft or not at all. <strong>History (SCD 2)</strong> keeps every
   version of a key. See <a href="../iceberg-write-modes/">Iceberg Write Modes</a>.</li>
@@ -2228,7 +2233,7 @@ fine, or <code>...enabled=false</code> if a downstream job re-partitions the dat
 </tr>
 </tbody>
 </table>
-<p>Only Iceberg and JDBC are transactional (exactly-once); the others are at-least-once.</p>
+<p>Only Iceberg and JDBC are transactional; the others are at-least-once. See <a href="../streaming/#exactly-once">Exactly-once</a>.</p>
 
 
 
@@ -2286,12 +2291,10 @@ fine, or <code>...enabled=false</code> if a downstream job re-partitions the dat
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

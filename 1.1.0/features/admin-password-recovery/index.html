@@ -1995,7 +1995,7 @@ filesystem identity can open the socket.</p>
 <li>A new operator is onboarded and you need to hand them an admin credential.</li>
 </ul>
 <p>For day-to-day password changes (the user remembers the old password and
-wants a new one), use the Admin UI's <strong>Change Password</strong> screen instead —
+wants a new one), use <strong>Change Admin Password</strong> on the Admin UI's <strong>Security &amp; KMS</strong> page instead —
 that path requires the old password and does not flag the user for forced
 rotation.</p>
 <h2 id="how-it-works">How it works</h2>
@@ -2071,7 +2071,7 @@ generated password, so <code>PW=$(bin/itdastream-cli.sh iam:reset-password)</cod
 <h3 id="which-java-the-cli-uses">Which Java the CLI uses</h3>
 <p><code>bin/itdastream-cli.sh</code> and every <code>start-*.sh</code> run <code>$JAVA_HOME/bin/java</code> when <code>JAVA_HOME</code> is set, otherwise
 <code>java</code> from <code>PATH</code>. On hosts where the JDK is installed outside <code>PATH</code>, set <code>JAVA_HOME</code> first:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">JAVA_HOME</span><span class="o">=</span>/opt/openlogic-openjdk-17.0.7+7-linux-x64
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">JAVA_HOME</span><span class="o">=</span>/opt/java-17
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>bin/itdastream-cli.sh<span class="w"> </span>iam:reset-password
 </code></pre></div>
 <p>A <code>JAVA_HOME</code> without an executable <code>bin/java</code> is refused with a message naming it (exit 1). Earlier
@@ -2234,7 +2234,7 @@ hands the request to the running broker, which already holds the unsealed key,
 so this works with the variable unset:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nb">unset</span><span class="w"> </span>ITDASTREAM_MASTER_KEY
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>bin/itdastream-cli.sh<span class="w"> </span>ping
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="c1"># pong</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="c1"># pong (leader broker-1)</span>
 </code></pre></div>
 <p>If a CLI invocation complains about the key rather than the socket, you are
 running a start script, not the CLI.</p>
@@ -2275,7 +2275,7 @@ fingerprint is the first 12 hex characters of SHA-256 over the <strong>stored,
 salted</strong> password hash — not over the password — so it cannot be checked
 offline against a list of candidate passwords, and setting the same password
 twice gives two different fingerprints. The line also records the user,
-whether the password was broker-generated, the OS user that invoked the CLI,
+whether the password was broker-generated, the OS user the broker process runs as (<code>invokedAs</code>),
 and, for a reset run on a follower, the route (<code>forwardedTo=&lt;leader&gt;</code> on the
 follower, <code>forwardedFrom=&lt;follower&gt;</code> on the leader).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span><span class="nt">&quot;ts&quot;</span><span class="p">:</span><span class="s2">&quot;2026-10-27T11:02:41.118Z&quot;</span><span class="p">,</span><span class="nt">&quot;event&quot;</span><span class="p">:</span><span class="s2">&quot;iam.reset-password&quot;</span><span class="p">,</span><span class="nt">&quot;user&quot;</span><span class="p">:</span><span class="s2">&quot;admin&quot;</span><span class="p">,</span><span class="nt">&quot;generated&quot;</span><span class="p">:</span><span class="kc">false</span><span class="p">,</span><span class="nt">&quot;hashFp&quot;</span><span class="p">:</span><span class="s2">&quot;3f9c0a71d2be&quot;</span><span class="p">,</span><span class="nt">&quot;invokedAs&quot;</span><span class="p">:</span><span class="s2">&quot;root&quot;</span><span class="p">,</span><span class="nt">&quot;route&quot;</span><span class="p">:</span><span class="s2">&quot;forwardedFrom=broker-2&quot;</span><span class="p">}</span>
@@ -2372,12 +2372,10 @@ filesystem identity.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

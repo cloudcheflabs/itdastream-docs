@@ -1917,7 +1917,7 @@ out. It refuses only writes and new work:</p>
 </tr>
 </tbody>
 </table>
-<p>Consuming, committing offsets, the console, listing and describing, backups (run, stop, settings),
+<p>Consuming, committing offsets, the console, listing and describing, backups (run, restore, settings),
 IAM and SSO all keep working. Entering a valid key lifts the refusal on every broker at once.</p>
 <p>From 30 days before the end the console shows an amber banner on every page, the status API
 reports <code>warning: true</code>, and the broker logs a warning once a day. After the end the banner is
@@ -1956,7 +1956,7 @@ red and the log line is an error.</p>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="s2">&quot;writesBlocked&quot;</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="s2">&quot;warning&quot;</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w">             </span><span class="c1">// true from 30 days before the end</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="s2">&quot;message&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;Licensed to Example Co. The license expires in 364 days, on 2027-01-01T00:00:00Z.&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="s2">&quot;evaluationDays&quot;</span><span class="o">:</span><span class="w"> </span><span class="mf">30</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="s2">&quot;evaluationDays&quot;</span><span class="o">:</span><span class="w"> </span><span class="mf">30</span><span class="w">          </span><span class="c1">// GET only</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">}</span>
 </code></pre></div>
 <h2 id="settings">Settings</h2>
@@ -1973,11 +1973,6 @@ red and the log line is an error.</p>
 <td><code>itdastream.license.key</code></td>
 <td>empty</td>
 <td>License key given at installation (see above).</td>
-</tr>
-<tr>
-<td><code>itdastream.license.test.evaluation.ms</code></td>
-<td>empty</td>
-<td>For tests only: shortens the evaluation to this many milliseconds. It cannot be made longer than 30 days.</td>
 </tr>
 <tr>
 <td><code>itdastream.license.check.interval.ms</code></td>
@@ -2043,12 +2038,10 @@ red and the log line is an error.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

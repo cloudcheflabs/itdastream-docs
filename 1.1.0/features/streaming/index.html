@@ -1909,7 +1909,7 @@
 
 <h1 id="streaming-kafka-iceberg-multi-sink">Streaming (Kafka → Iceberg / Multi-Sink)</h1>
 <p>ItdaStream includes a built-in, Flink-style streaming engine. The <strong>controller broker acts as
-the streaming master</strong> and <strong>every other broker acts as a worker</strong>, so streaming runs on the
+the streaming master</strong> and <strong>every broker, the controller included, acts as a worker</strong>, so streaming runs on the
 same cluster that stores your topics — no separate compute cluster to operate.</p>
 <p>Two ways to run a pipeline:</p>
 <ul>
@@ -1925,10 +1925,12 @@ monitoring, scaling, and recovery see <a href="../streaming-operations/">Operati
 <h2 id="key-properties">Key properties</h2>
 <ul>
 <li><strong>Exactly-once to transactional sinks</strong> (Iceberg, JDBC): the sink commit and the Kafka offset
-  commit are aligned at a checkpoint barrier, so a failure never loses or double-writes records.
-  Non-transactional sinks (Kafka, Elasticsearch, HTTP, console) are at-least-once.</li>
-<li><strong>Parallelism = consumer-group size</strong>: a job runs N consumer threads, spread across the worker
-  brokers, all in the consumer group <code>stream-&lt;jobId&gt;</code>. ItdaStream's existing group coordinator
+  commit are aligned at a checkpoint barrier. An append-only Iceberg sink stores the offsets in the table
+  snapshot itself, so a failure never loses or double-writes records; for JDBC see the
+  <a href="#exactly-once">crash window</a>. Non-transactional sinks (Kafka, Elasticsearch, HTTP, NeorunBase, console)
+  are at-least-once.</li>
+<li><strong>Parallelism = consumer-group size</strong>: a job runs N consumer threads, spread across the
+  brokers, all in the consumer group <code>stream-&lt;jobId&gt;</code> (or the <code>groupId</code> the source names). ItdaStream's existing group coordinator
   distributes the topic partitions across them and rebalances on membership change.</li>
 <li><strong>Durable checkpoints on S3</strong>: each checkpoint snapshots the Kafka offsets to S3 (the
   ExchangeManager), KMS-encrypted, so a job reassigned to a different broker resumes exactly
@@ -1955,7 +1957,7 @@ monitoring, scaling, and recovery see <a href="../streaming-operations/">Operati
 </li>
 </ul>
 <p>The data flows topic → executor threads → sink; in parallel, each executor snapshots its Kafka
-offsets to the S3 ExchangeManager and commits the sink at every checkpoint. So the <strong>control
+offsets and commits the sink at every checkpoint (to the S3 ExchangeManager, or into the table snapshot for an append-only Iceberg sink). So the <strong>control
 plane</strong> (assignments) travels through ZooKeeper, the <strong>checkpoint barriers</strong> through internal NIO,
 and the <strong>data plane</strong> is the consumer group reading partitions and writing to the sink.</p>
 <p>The control plane is <strong>ZooKeeper-declarative</strong>: the master writes the desired per-broker thread
@@ -1971,7 +1973,7 @@ threads to its assignment (and heals any missed watch on a periodic tick). The r
 <li>Each worker starts/stops <code>StreamingJobExecutor</code> threads to match its assignment. Each thread
    is one consumer in the group <code>stream-&lt;jobId&gt;</code>.</li>
 <li>The controller's <code>CheckpointCoordinator</code> triggers checkpoint barriers on an interval; each
-   executor also runs a time-based self-checkpoint as a fallback.</li>
+   executor of any other sink than append-only Iceberg also runs a time-based self-checkpoint as a fallback.</li>
 <li>Deleting the job removes the spec; the reconcilers stop the executors.</li>
 </ol>
 <hr />
@@ -1987,10 +1989,12 @@ executor performs, in order:</p>
 </ol>
 <p>Because the offset only advances after the sink commit and the durable offset snapshot, a crash
 either replays from the last committed checkpoint (sink not yet committed) or resumes cleanly
-(sink committed, offsets advanced) — exactly-once. On startup the executor restores the last
+(sink committed, offsets advanced). A crash between steps 1 and 2 leaves the sink committed and the
+offsets not: those records are read again. A keyed Iceberg write collapses them to the same rows; a
+JDBC sink inserts them again. On startup the executor restores the last
 completed checkpoint's offsets from S3 and seeks the consumer there.</p>
-<p>An append-only Iceberg sink of a distributed job goes further: the controller is its single
-committer, and every partition is read from the offset stamped in the table by whichever executor
+<p>An append-only Iceberg sink has no such window: the controller is its single
+committer, the offsets are written in the same table snapshot as the data, and every partition is read from the offset stamped in the table by whichever executor
 currently owns it — consumer-group rebalances and broker restarts included. See
 <a href="../streaming-operations/#single-committer-append-only-iceberg">single-committer and partition ownership</a>.</p>
 <p>Besides appending, an Iceberg sink can write <strong>per key</strong>: upsert, CDC apply with hard / soft /
@@ -2026,8 +2030,8 @@ engine; both produce the same job spec (see the REST API below).</p>
 <tr>
 <td>JDBC</td>
 <td><code>jdbc</code></td>
-<td>exactly-once</td>
-<td>transactional; PostgreSQL driver bundled, others added to the classpath</td>
+<td>transactional, aligned with the checkpoint</td>
+<td>insert only; PostgreSQL driver bundled, others added to the classpath</td>
 </tr>
 <tr>
 <td>Kafka</td>
@@ -2061,14 +2065,18 @@ engine; both produce the same job spec (see the REST API below).</p>
 </tr>
 </tbody>
 </table>
+<p>At-least-once covers replays after a failure of the job. A single request that the HTTP, Elasticsearch or
+NeorunBase endpoint refuses, or that does not reach it, is written to the <a href="../streaming-job-logs/">job log</a> at
+ERROR and not sent again: watch the job log for these sinks.</p>
 <hr />
 <h2 id="rest-api">REST API</h2>
-<p>Job management is exposed under the admin API (JWT or IAM user-token auth; the admin endpoint
-forwards mutations to the controller, so any broker works):</p>
+<p>Job management is exposed under the admin API (JWT or IAM user-token auth). Any
+broker takes the request: it writes the job spec to ZooKeeper, where the controller picks it up:</p>
 <ul>
-<li><code>POST /admin/streaming/jobs</code> — submit a job spec, returns <code>{jobId}</code></li>
+<li><code>POST /admin/streaming/jobs</code> — submit a job spec, returns <code>{"status":"ok","jobId":"…"}</code>. A spec that carries the <code>jobId</code>
+  of an existing job replaces that job</li>
 <li><code>GET  /admin/streaming/jobs</code> — list job specs</li>
-<li><code>GET  /admin/streaming/jobs/{id}</code> — spec + per-broker status</li>
+<li><code>GET  /admin/streaming/jobs/{id}</code> — <code>spec</code>, and <code>status</code> with the threads per broker and the last completed checkpoint</li>
 <li><code>DELETE /admin/streaming/jobs/{id}</code> — stop and delete</li>
 </ul>
 <p>Example job spec:</p>
@@ -2157,12 +2165,10 @@ API, scaling/rebalance behavior, failure recovery, and troubleshooting, see
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

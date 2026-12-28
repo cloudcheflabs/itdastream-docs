@@ -1910,7 +1910,7 @@ tail a single job without grepping the shared broker log.</p>
 <p><strong>Admin UI</strong> — on the <strong>Streaming Jobs</strong> page (or <strong>Iceberg Sinks</strong>), click the terminal icon on a
 job. A dark terminal opens and <strong>live-tails</strong> the job's logs (polls every 2 s, auto-scroll, download,
 severity colouring, a <code>LIVE</code> badge). Lines are tagged with the broker that produced them (<code>[b&lt;id&gt;]</code>),
-so a distributed job's logs from every broker appear merged in one view, in time order.</p>
+so a distributed job's logs from every broker appear merged in one view, in time order. The viewer shows the last 1,200 lines; the endpoint below returns up to 5,000.</p>
 <p><strong>REST</strong> — the same data:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># tail one job&#39;s logs (merged across all brokers)</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>curl<span class="w"> </span>-s<span class="w"> </span><span class="s2">&quot;http://broker:8080/admin/streaming/jobs/&lt;jobId&gt;/log&quot;</span><span class="w"> </span><span class="se">\</span>
@@ -1920,7 +1920,7 @@ so a distributed job's logs from every broker appear merged in one view, in time
 <h3 id="how-it-works-and-why-it-survives-a-restart">How it works (and why it survives a restart)</h3>
 <ul>
 <li>Each broker buffers a job's lines in memory (ring buffer, <code>itdastream.streaming.joblogs.max.lines</code>,
-  default 5000) keyed by the job id, and <strong>flushes them to the object store</strong> every
+  default 5000; a system property, set with <code>-D</code> in <code>conf/jvm.conf</code>) keyed by the job id, and <strong>flushes them to the object store</strong> every
   <code>itdastream.streaming.joblogs.flush.interval.ms</code> (default 3 s) at
   <code>&lt;prefix&gt;/&lt;jobId&gt;/broker-&lt;brokerId&gt;.log</code> (<code>prefix</code> = <code>itdastream.streaming.joblogs.prefix</code>,
   default <code>jobLogs</code>).</li>
@@ -1972,7 +1972,7 @@ creating jobs one by one.</p>
   engine auto-adds the <a href="../streaming-no-code/#automatic-time-partitioning-_ingest_ts"><code>_ingest_ts</code> hidden time partition</a>
   and (for append-only) uses the
   <a href="../streaming-operations/#single-committer-append-only-iceberg">single-committer</a>.</li>
-<li>The <strong>Active Sinks</strong> table shows every mapping (topic, table, format, write mode, partition, connection)
+<li>The table shows every mapping (topic, table, format, write mode, partition, connection)
   with inline <strong>live logs</strong> and <strong>kill</strong> per row.</li>
 </ul>
 <p>This is just a specialised view over the same <code>POST /admin/streaming/jobs</code> API and the same engine —
@@ -2048,12 +2048,10 @@ series per broker so you can spot an outlier (a hot broker, a memory-heavy node)
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

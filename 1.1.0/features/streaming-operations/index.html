@@ -1993,7 +1993,7 @@ environment variable &gt; file &gt; default).</p>
 <tr>
 <td><code>itdastream.streaming.joblogs.max.lines</code></td>
 <td><code>5000</code></td>
-<td>in-memory log ring-buffer size per job per broker</td>
+<td>in-memory log ring-buffer size per job per broker; set it as a system property (<code>-D</code>, in <code>conf/jvm.conf</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -2009,7 +2009,7 @@ given table, concurrent writers can never collide — there is no
 <ul>
 <li>Enabled by default (<code>itdastream.streaming.iceberg.coordinated.commit.enabled=true</code>). Set <code>false</code>
   to fall back to per-broker self-commit (each broker commits its own files; can conflict at high
-  parallelism). <strong>Upsert</strong> sinks always use the per-broker path (their equality-delete files are
+  parallelism). <strong>Keyed</strong> writes (upsert, CDC, SCD 2) always use the per-broker path (their delete files are
   per-writer).</li>
 <li>One commit per checkpoint → one Iceberg snapshot per checkpoint interval regardless of
   parallelism (fewer, larger snapshots than per-broker commit).</li>
@@ -2030,8 +2030,7 @@ given table, concurrent writers can never collide — there is no
   acknowledgements are ignored. When a partition is revoked from an executor, the executor <strong>rolls
   back</strong>: it drops every row it read but has not had committed, takes a new task id, and acquires the
   partitions it keeps again. So a record is committed by exactly one owner, from exactly the committed
-  position — rows read before a rebalance are never committed twice (before this, a job started at
-  parallelism 2 while records were waiting committed them twice: 30 records became 60 rows), and none
+  position — rows read before a rebalance are never committed twice, and none
   are lost. A rollback costs at most one checkpoint interval of re-reading.</li>
 <li>The consumer group's committed offsets follow the <strong>committed</strong> position (sent with each checkpoint
   barrier), so consumer lag shows what is durable in the table, never rows still in flight.</li>
@@ -2047,7 +2046,8 @@ boots fine but a streaming job fails at first Arrow allocation with <code>Inacce
 <hr />
 <h2 id="monitoring">Monitoring</h2>
 <ul>
-<li><strong>Admin UI → Streaming</strong> lists every job with topic, parallelism, format, sink, and status.</li>
+<li><strong>Admin UI → Streaming Jobs</strong> lists every job with topic, parallelism, format, sink, and status. The status says that
+  the job is deployed, not that its threads are healthy: look at the job log, and at the thread counts below.</li>
 <li><code>GET /admin/streaming/jobs</code> — all job specs.</li>
 <li><code>GET /admin/streaming/jobs/{id}</code> — the spec plus aggregated status: per-broker thread counts
   (from the ephemeral <code>/streaming/status/&lt;jobId&gt;/&lt;brokerId&gt;</code> znodes) and the controller's last
@@ -2055,7 +2055,7 @@ boots fine but a streaming job fails at first Arrow allocation with <code>Inacce
 <li>Each running executor logs progress (records processed) every
   <code>itdastream.streaming.progress.log.interval.ms</code>.</li>
 <li>The job runs as a normal consumer group <code>stream-&lt;jobId&gt;</code>, so consumer lag is visible through
-  the standard consumer-group tooling and the <strong>Consumer Groups</strong> admin view.</li>
+  the standard consumer-group tooling (<code>kafka-consumer-groups.sh --describe</code>).</li>
 </ul>
 <hr />
 <h2 id="scaling-and-rebalancing">Scaling and rebalancing</h2>
@@ -2073,8 +2073,8 @@ boots fine but a streaming job fails at first Arrow allocation with <code>Inacce
    A member that dies without leaving the group (crash, <code>kill -9</code>) is removed after its consumer
    session timeout (45 s by default), and the rebalance then completes without it.</li>
 </ol>
-<p>To change parallelism, edit the job (or resubmit with a new <code>parallelism</code>); the controller
-re-spreads the threads. Keep <code>parallelism ≤ partitions</code> so every thread owns at least one
+<p>To change parallelism, submit the spec again over REST with the same <code>jobId</code> and the new <code>parallelism</code>; the
+controller re-spreads the threads. Keep <code>parallelism ≤ partitions</code> so every thread owns at least one
 partition.</p>
 <hr />
 <h2 id="failure-and-recovery-exactly-once">Failure and recovery (exactly-once)</h2>
@@ -2101,10 +2101,8 @@ KMS-encrypted) and commits the consumer-group offset after the sink commit.</p>
   partitions and seeks to the offsets of the latest committed Iceberg snapshot; for standalone sinks
   it restores from the S3 exchange. Either way it picks up exactly where it left off.</li>
 </ul>
-<p>This holds across restarts of every broker (verified end-to-end by <code>tests/streaming-exactly-once-e2e.sh</code>:
-records waiting before the job starts, parallelism 1, 2 and 3, a custom MAP job, a rolling restart of
-all three brokers — the controller included — and a <code>kill -9</code> of one broker while rows are in flight;
-each time the table holds exactly the produced keys, no duplicates, no loss).</p>
+<p>This holds across a rolling restart of every broker, the controller included, and a <code>kill -9</code> of a broker
+while rows are in flight.</p>
 <p>For change streams, set <strong>upsert keys</strong> so any boundary replays collapse to the latest value.</p>
 <hr />
 <h2 id="troubleshooting">Troubleshooting</h2>
@@ -2125,7 +2123,7 @@ each time the table holds exactly the produced keys, no duplicates, no loss).</p
 <td>The sink commits on the checkpoint interval — wait at least one <code>commitIntervalMs</code>. Also confirm the target <strong>namespace</strong> exists (the table is auto-created, the namespace is not).</td>
 </tr>
 <tr>
-<td><code>Connection not found: &lt;id&gt;</code></td>
+<td><code>Connection not found: &lt;id&gt;</code> in the job log</td>
 <td>The job references a <code>connectionId</code> that is not registered (or not yet synced to the worker). Create it in the Connection Registry; it syncs to all brokers.</td>
 </tr>
 <tr>
@@ -2154,7 +2152,7 @@ each time the table holds exactly the produced keys, no duplicates, no loss).</p
 </tr>
 <tr>
 <td><code>map</code>/<code>flatMap</code> job fails to start</td>
-<td>The referenced <code>MapFunction</code>/<code>FlatMapFunction</code> class is not on the broker classpath or lacks a public no-arg constructor.</td>
+<td>The referenced <code>MapFunction</code>/<code>FlatMapFunction</code> class is not in a JAR uploaded with the job (<code>.jars(...)</code> / <code>submit.sh --jars</code>), the JAR is an older one of the same file name, or the class lacks a public no-arg constructor.</td>
 </tr>
 </tbody>
 </table>
@@ -2222,12 +2220,10 @@ direct-memory accordingly.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

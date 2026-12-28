@@ -1839,7 +1839,7 @@
 <p>ItdaStream implements an AWS IAM-compatible policy-based authorization system with users, groups, and JSON policies for fine-grained access control.</p>
 <ul>
 <li><strong>Policy format</strong>: Standard AWS IAM JSON syntax with Effect/Action/Resource statements</li>
-<li><strong>Supported actions</strong>: Data (Produce, Fetch), Topic management (Create, Delete), IAM operations, KMS operations</li>
+<li><strong>Supported actions</strong>: Data (Produce, Fetch), topic and consumer group management, IAM, KMS, streaming, backup and cluster operations</li>
 <li><strong>Policy evaluation</strong>: Explicit Deny &gt; Explicit Allow &gt; Implicit Deny (default block); wildcard support</li>
 <li><strong>User model</strong>: Users → Groups → Policies, with access key pairs and optional expiration</li>
 <li><strong>Credentials</strong>: each access key carries three values — an <strong>access key</strong>, a <strong>secret key</strong>,
@@ -1853,9 +1853,9 @@
 </ul>
 <p>For the full policy JSON schema, ARN format, action catalog, and worked examples, see the <a href="../iam-policy/">IAM Policy Reference</a>.</p>
 <h2 id="programmatic-credentials-access-key-secret-key-user-token">Programmatic credentials (access key / secret key / user token)</h2>
-<p>Creating an access key for a user (Admin UI → IAM, or <code>POST /admin/iam/keys</code>) returns three
+<p>Creating an access key for a user (Admin UI → <strong>Identity Control</strong>, or <code>POST /admin/iam/keys</code>) returns three
 values at once:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span><span class="w"> </span><span class="nt">&quot;accessKey&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;AKIA...&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;secretKey&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;token&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ITOK...&quot;</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span><span class="w"> </span><span class="nt">&quot;accessKey&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;9F2C41D07AB3E658&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;secretKey&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;token&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ITOK...&quot;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <table>
 <thead>
@@ -1969,12 +1969,10 @@ does not stop the job — delete the job to stop it.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

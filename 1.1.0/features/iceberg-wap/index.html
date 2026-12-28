@@ -1981,7 +1981,7 @@ up while <code>main</code> stays empty:</p>
 publishing.</p>
 <hr />
 <h2 id="publishing-post-adminicebergpublish">Publishing — <code>POST /admin/iceberg/publish</code></h2>
-<p>Once the audit branch passes, publish it onto <code>main</code>. The endpoint supports two operations.</p>
+<p>Once the audit branch passes, publish it onto <code>main</code>. Publishing needs the IAM action <code>kafka:PublishIceberg</code>. The endpoint supports two operations.</p>
 <h3 id="fast_forward">fast_forward</h3>
 <p>Move <code>main</code> up to the tip of the audit branch (the common case — append-only staging).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://broker:8080/admin/iceberg/publish<span class="w"> </span><span class="se">\</span>
@@ -2005,10 +2005,9 @@ the whole branch tip):</p>
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="s1">    &quot;operation&quot;:&quot;cherrypick&quot;,</span>
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="s1">    &quot;schema&quot;:&quot;db&quot;,</span>
 <a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="s1">    &quot;table&quot;:&quot;events&quot;,</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="s1">    &quot;branch&quot;:&quot;main&quot;,</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="s1">    &quot;snapshotId&quot;: 1234567890123456789,</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="s1">    &quot;connectionId&quot;:&quot;ice&quot;</span>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="s1">  }&#39;</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="s1">    &quot;snapshotId&quot;: 1234567890123456789,</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="s1">    &quot;connectionId&quot;:&quot;ice&quot;</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="s1">  }&#39;</span>
 </code></pre></div>
 <table>
 <thead>
@@ -2040,9 +2039,9 @@ the whole branch tip):</p>
 </tr>
 <tr>
 <td><code>branch</code></td>
-<td>✓</td>
-<td>✓</td>
-<td>target branch (usually <code>main</code>)</td>
+<td>optional</td>
+<td>—</td>
+<td>branch to move (default <code>main</code>). A cherry-pick always applies to <code>main</code></td>
 </tr>
 <tr>
 <td><code>to</code></td>
@@ -2186,12 +2185,10 @@ empty), then publish:</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>

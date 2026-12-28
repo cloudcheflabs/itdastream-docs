@@ -1517,6 +1517,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#rest-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        REST API
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1871,6 +1882,10 @@ Telemetry, an OpenTelemetry Collector, or another product. It is <strong>off by 
 </thead>
 <tbody>
 <tr>
+<td><strong>Send telemetry</strong></td>
+<td>The switch that turns sending on</td>
+</tr>
+<tr>
 <td><strong>Endpoint</strong></td>
 <td>Base address of the receiver, such as <code>http://ontul.example:4318</code>. <code>/v1/logs</code>, <code>/v1/traces</code> and <code>/v1/metrics</code> are added</td>
 </tr>
@@ -1879,16 +1894,16 @@ Telemetry, an OpenTelemetry Collector, or another product. It is <strong>off by 
 <td>Sent as <code>Authorization: Token …</code>. A value with a space is sent as it is (<code>Bearer …</code>). Stored encrypted and never shown again; enter it anew when the endpoint changes</td>
 </tr>
 <tr>
-<td><strong>Logs</strong>, <strong>Traces</strong>, <strong>Metrics</strong></td>
-<td>What to send</td>
+<td><strong>What to send</strong></td>
+<td>logs, traces, metrics — each on its own</td>
 </tr>
 <tr>
 <td><strong>Least severe log level</strong></td>
 <td>What is below is not sent. The log files do not change</td>
 </tr>
 <tr>
-<td><strong>Share of traces</strong></td>
-<td>Share of traces sent, 0 to 1</td>
+<td><strong>Share of traces (0 – 1)</strong></td>
+<td>Share of traces sent</td>
 </tr>
 <tr>
 <td><strong>Metrics every (seconds)</strong></td>
@@ -1942,6 +1957,46 @@ dropped and counted on the screen. The local log files stay complete.</p>
 <tr>
 <td><code>itdastream.otel.export.metricsIntervalSeconds</code></td>
 <td><code>60</code></td>
+</tr>
+<tr>
+<td><code>itdastream.otel.export.excludeLoggers</code> — loggers (name prefixes, comma-separated) whose lines are never sent, because they may quote record values</td>
+<td><code>com.cloudcheflabs.itdastream.streaming.sink.,com.cloudcheflabs.itdastream.connector.,com.cloudcheflabs.itdastream.sdk.</code></td>
+</tr>
+<tr>
+<td><code>itdastream.otel.export.apply.wait.ms</code> — how long <strong>Save</strong> waits for the leader's own exporter to follow before it answers; the change goes on after that (ms)</td>
+<td><code>3000</code></td>
+</tr>
+<tr>
+<td><code>itdastream.otel.export.peer.timeout.ms</code> — how long a broker waits for another broker's export state for the table (ms)</td>
+<td><code>3000</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="rest-api">REST API</h2>
+<p>Administrators only.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/admin/api/telemetry-export</code></td>
+<td>The settings (the token only as set / not set) and the state of every node</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/admin/api/telemetry-export</code></td>
+<td>Save the settings</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/api/telemetry-export/test</code></td>
+<td>Send one test line and return the receiver's answer</td>
 </tr>
 </tbody>
 </table>
@@ -2002,12 +2057,10 @@ dropped and counted on the screen. The local log files stay complete.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "2.2.0", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy", "header.autohide"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "1.1.0", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="../../javascripts/extra.js"></script>
       
     
   </body>
