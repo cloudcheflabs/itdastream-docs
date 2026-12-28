@@ -52,6 +52,11 @@ Two authentication flavors are supported, selected by `catalog.rest.flavor` on t
 
 ---
 
+!!! note "With credentials issued by the catalog"
+    A Polaris connection used with [`s3.credentials=vended`](connections.md) signs in as the user whose
+    token or `accessKey:secretKey` is in `catalog.rest.token`. The client id and secret are not used, and
+    the renewal below does not apply.
+
 ## How the token is renewed
 
 The Iceberg client schedules a background refresh at roughly 90% of the token's lifetime, and
@@ -73,7 +78,7 @@ Trino separates the same two switches, and for the same reason: RFC 8693 is opti
 identity provider that does not implement it fails every exchange while `client_credentials`
 would have worked. **Turning the exchange off is the fix for that case, and only that case.**
 
-!!! info "Measured against Apache Polaris 1.4.1"
+!!! info "Apache Polaris"
     Polaris implements the token-exchange grant. It accepts the exchange with either Bearer or
     Basic authentication, accepts it even when the subject token has already expired, and
     issuing a new token does not invalidate the old one. Both switches therefore keep the
@@ -84,7 +89,8 @@ would have worked. **Turning the exchange off is the fix for that case, and only
     A connection configured with `catalog.rest.token` but no client id/secret has nothing to
     re-authenticate with: Iceberg's expired-token path gives up immediately without a
     credential, and neither can ItdaStream sign in again. Once that token expires, every
-    catalog call fails until the broker is restarted with a fresh one. The broker logs a
+    catalog call fails until a fresh token is saved on the connection; running jobs pick it up at their
+    next sign-in, without a restart. The broker logs a
     warning about this at connection setup rather than letting you discover it an hour later.
     Configure `catalog.rest.client_id` / `catalog.rest.client_secret` instead.
 

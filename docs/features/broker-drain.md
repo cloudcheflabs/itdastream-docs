@@ -50,21 +50,21 @@ When a drained broker **resumes**, it leads its partitions again. Before serving
 Or over REST, against **any** broker's admin port:
 
 ```bash
-TOKEN=$(curl -sf -X POST http://localhost:8082/admin/login \
+TOKEN=$(curl -sf -X POST http://localhost:8080/admin/login \
     -H 'Content-Type: application/json' \
     -d '{"username":"admin","password":"…"}' | jq -r .token)
 
 # who is serving?
-curl -sf http://localhost:8082/admin/maintenance/drain \
+curl -sf http://localhost:8080/admin/maintenance/drain \
     -H "Authorization: Bearer $TOKEN"
 
 # drain broker 42
-curl -sf -X POST http://localhost:8082/admin/maintenance/drain \
+curl -sf -X POST http://localhost:8080/admin/maintenance/drain \
     -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
     -d '{"brokerId":42,"draining":true}'
 
 # put it back in rotation
-curl -sf -X POST http://localhost:8082/admin/maintenance/drain \
+curl -sf -X POST http://localhost:8080/admin/maintenance/drain \
     -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
     -d '{"brokerId":42,"draining":false}'
 ```
@@ -118,12 +118,6 @@ itdastream.broker.shutdown.grace.ms=30000
 | Watching one broker misbehave before you decide | Anything shorter than a client's metadata refresh |
 
 The mental model: drain when you want traffic to leave a broker **while it is still healthy**. If it is already gone, there is nothing to drain — the ephemeral registration disappeared with it and clients re-route on the next refresh anyway.
-
-## Verifying it
-
-`tests/broker-drain-e2e.sh` in the product repository runs the whole cycle against a three-broker compose cluster backed by ShannonStore: baseline produce/consume, drain broker 2 and confirm it leaves **every** other broker's metadata while still answering itself, produce with broker 2 still named in the bootstrap list, stop it, produce again, restart it, and produce again — checking after every phase that the consumer sees the full id range with no gaps.
-
-Checking by **id** rather than by count is the point. A count alone passes on a run that lost one message and duplicated another.
 
 ## See also
 

@@ -2,7 +2,7 @@
 
 ItdaStream can periodically ship its irreplaceable cluster state — the **KMS keystore** and the **IAM** snapshot — to an S3-compatible target. Backups are leader-only, incremental, opt-in, and run on either a fixed interval, a 5-field UNIX cron expression, or both at once.
 
-The Kafka log data itself is **not** in scope here: the log *and the metadata needed to read it* (segment list, topics, committed offsets, schemas, job definitions) already live in the configured bucket, so the bucket is protected with the object store's own replication — see [Disaster Recovery](disaster-recovery.md). What this feature backs up is the *control-plane* state without which a restored broker has no users, no encryption keys, and no audit history.
+The Kafka log data itself is **not** in scope here: the log *and the metadata needed to read it* (segment list, topics, committed offsets, schemas, job definitions) already live in the configured bucket, so the bucket is protected with the object store's own replication — see [Disaster Recovery](disaster-recovery.md). What this feature backs up is the *control-plane* state without which a rebuilt cluster has no users and no encryption keys.
 
 ## Configuration
 
@@ -14,7 +14,7 @@ The `Backup & Restore` page in the admin UI exposes the full configuration:
 - **Path-style addressing** — required for ShannonStore / MinIO destinations.
 - **Interval (minutes)** — how often the scheduled backup runs.
 - **Cron** — optional 5-field UNIX cron expression (e.g. `0 2 * * *` for daily at 02:00). Coexists with the interval rule — both can be set, whichever comes due first fires the backup.
-- **Retention (days)** — how long the visible history is kept.
+- **Retention (days)** — stored with the configuration, but nothing is deleted by it: old backups stay in the bucket until you remove them. A later backup may point at blobs of an older backup id ([incremental](#incremental-by-design)), so do not expire them by age alone: keep every id that a manifest you need refers to.
 
 The same page has a **Backup Now** button (triggers an immediate run) and a **Restore** button on each row of the available-backups list.
 
@@ -26,6 +26,8 @@ The two automatic rules are independent and share the same tick loop on the lead
 - **Cron** is wall-clock based, evaluated in the leader's local time zone.
 
 The first sighting after the cron is set, or after a leader handoff, **arms from "now"** — ItdaStream does not back-fire missed cron times on startup. An invalid cron is rejected with HTTP 400 at config-save time.
+
+The time of the last backup, the run history and the hashes used for [incremental uploads](#incremental-by-design) are kept in the leader's memory. After the leader restarts or changes, the first interval backup runs right away, uploads every store again, and the history starts empty.
 
 ## Backups Are Encrypted
 
@@ -43,13 +45,15 @@ A backup needs an initialized KMS: without one the run is refused (status `ERROR
 
 ## Incremental by Design
 
-Each backup writes a `manifest.json` under `s3://<bucket>/<prefix>/<backupId>/`, plus a content-addressed blob per snapshotted store. SHA-256 of the store's plaintext is the key (the encrypted bytes differ on every run): if a store's hash matches the previous run, the manifest entry points at the prior backup id and no PUT happens for that store. A re-run with no cluster activity uploads only the new manifest.
+Each backup writes a `manifest.json` under `s3://<bucket>/<prefix>/<backupId>/`, plus one blob per snapshotted store (`kms.bin`, `iam.bin`). The manifest records the SHA-256 of the store's plaintext (the encrypted bytes differ on every run): if a store's hash matches the previous run, the manifest entry points at the prior backup id and no PUT happens for that store. A re-run with no cluster activity uploads only the new manifest.
 
 A backup id is a millisecond timestamp + short UUID — so the visible list sorts newest-first by string compare.
 
 ## Restore
 
 The available-backups list shows every backup id present at the configured prefix, newest first. **Restore** is destructive — it overwrites the live KMS and IAM stores with whichever snapshot the chosen backup id points to (possibly an older backup id, per the incremental layout). The admin UI confirms before proceeding.
+
+Listing and restoring read the bucket of the current backup configuration. On a rebuilt cluster, save that configuration with backups **enabled** first, then restore.
 
 The KMS keystore is restored first, then the IAM snapshot is decrypted with it. Restore is leader-only: the leader imports the snapshot, persists it and broadcasts it, so every follower serves the restored KMS keys and IAM state right away (and the leader keeps it across a restart). The backup configuration in force at restore time is kept — restoring an old snapshot does not point future backups at an old bucket or old credentials.
 
@@ -74,9 +78,9 @@ The configuration (including the S3 secret) is stored in the replicated IAM snap
 | `GET`  | `/admin/api/backup/config`   | Read current config (secret never echoed) |
 | `POST` | `/admin/api/backup/config`   | Update; sticky secret (only overwrites on non-empty) |
 | `POST` | `/admin/api/backup/run`      | Trigger an immediate backup |
-| `GET`  | `/admin/api/backup/history`  | Last 100 history entries |
+| `GET`  | `/admin/api/backup/history`  | The last 100 runs since this leader took over |
 | `GET`  | `/admin/api/backup/list`     | Backup ids in S3, newest first |
-| `POST` | `/admin/api/backup/restore`  | Restore from `{backupId}` |
+| `POST` | `/admin/api/backup/restore`  | Restore from `{backupId}`; answers `{"restored": true\|false, "backupId"}` with `200` either way |
 
 Every route needs `kafka:ManageBackup` on `arn:stream:kafka:cluster:<cluster-id>` (administrators); without it the API answers `403`. The run history (including the error of a failed run, shown under its status in the Admin UI) is kept on the leader.
 

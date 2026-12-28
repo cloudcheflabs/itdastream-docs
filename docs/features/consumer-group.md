@@ -4,7 +4,7 @@ ItdaStream implements the full Kafka consumer group rebalancing protocol, enabli
 
 - **Rebalance protocol**: EMPTY → PREPARING_REBALANCE → COMPLETING_REBALANCE → STABLE, with generation ID tracking
 - **Session management**: Heartbeat-based liveness detection with configurable timeout; automatic rebalance on member join/leave
-- **Offset management**: Per-group, per-partition offset storage in ZooKeeper with leader epoch tracking
+- **Offset management**: Per-group, per-partition offsets stored in the bucket next to the log
 
 ## One coordinator per group, cluster-wide
 
@@ -18,4 +18,6 @@ This matters for streaming jobs too: each executor's consumer bootstraps to the 
 
 A member's metadata — a consumer's subscription and owned partitions, a Kafka Connect worker's config offset — is taken from its latest `JoinGroup`, so the group leader always assigns from what the members currently report.
 
-Committed offsets are stored in ZooKeeper, so `OffsetCommit` / `OffsetFetch` work on any broker and survive a coordinator move.
+Committed offsets are stored in the bucket, one object per group (in ZooKeeper only with `itdastream.metadata.storage=zookeeper`), so `OffsetCommit` / `OffsetFetch` work on any broker and survive a coordinator move.
+
+After the coordinating broker restarts or the coordinator moves, a group without members is not listed by `kafka-consumer-groups.sh --list`, and `--describe` answers that it does not exist, until a member joins again. Its committed offsets are kept: the group resumes where it committed.

@@ -20,7 +20,7 @@ unauthenticated.
 security.protocol=SASL_PLAINTEXT
 sasl.mechanism=PLAIN
 sasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required \
-    username="AKIA…" password="…";
+    username="9F2C41D07AB3E658" password="…";
 ```
 
 The handshake is the standard Kafka one: `SaslHandshake` names the mechanism, then

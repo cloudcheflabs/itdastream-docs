@@ -28,7 +28,7 @@ the response has been read. Every one of the three phases is bounded:
   deadline: on a peer that has stopped draining, `write()` returns 0 and `select(remaining)`
   returns at the deadline, at which point a `SocketTimeoutException` is raised and the calling
   thread is freed. A plain blocking `write()` would instead have parked for the retransmit
-  budget. The deadline is a fixed **10 seconds**.
+  budget. Default 10s, from `itdastream.internal.nio.write.timeout.ms`.
 - **Bounded read.** `setSoTimeout(readTimeoutMs)` gives the response read an
   application-visible deadline. Default 30s, from `itdastream.internal.nio.read.timeout.ms`.
 
@@ -54,28 +54,13 @@ value it uses for `setSoTimeout` on the request read. Worker-pool size is
 | Scenario | Old behaviour | 1.0.0 behaviour |
 |---|---|---|
 | Peer NIC dies mid-handshake | `connect()` hangs for OS SYN budget (~60–130s) | `SocketTimeoutException` at the connect deadline (default 5s) |
-| Peer NIC dies after socket established, mid-write | `channel.write()` hangs for OS retransmit budget (5–15 min) | `SocketTimeoutException` at the 10s write deadline; caller sees a fast failure and can fall back |
+| Peer NIC dies after socket established, mid-write | `channel.write()` hangs for OS retransmit budget (5–15 min) | `SocketTimeoutException` at the write deadline (default 10s); caller sees a fast failure and can fall back |
 | Peer process paused (kernel still ACKs but app doesn't drain) | Same as above — kernel send buffer fills, then writer blocks indefinitely | `Selector.select()` wakes at the write deadline; writer fails out cleanly |
 | Response never arrives from a wedged peer | Blocking `read()` with no application deadline | `SO_TIMEOUT` fires at `itdastream.internal.nio.read.timeout.ms` (default 30s) |
 
-## Verifying it on your stack
-
-`tests/test-nic-failure-channel-health.sh` (shipped with the 1.0.0 release) drives the failure on a 2-node compose:
-
-```bash
-docker compose -f tests/docker-compose-itdastream.yml up -d
-./tests/test-nic-failure-channel-health.sh    # expect PASS
-```
-
-The script does the pausing itself: it `docker pause`s `itda-broker-2` to simulate a silent NIC
-death, hammers the surviving `itda-broker-1` admin endpoint while the peer is frozen, then
-unpauses it and checks that it recovers (an `EXIT` trap unpauses the peer even on failure). With
-the fix, broker-1 answers `200 OK` for every call throughout; without it, it would block — often
-for minutes — on the dead peer's internal RPC.
-
 ## Operational notes
 
-- **The deadlines are conservative**, and three of the four are tunable — see
+- **The deadlines are conservative**, and all four are tunable — see
   [Configuration → Internal NIO](configuration.md#internal-nio-broker-to-broker):
 
     | Phase | Property | Default |
@@ -83,7 +68,7 @@ for minutes — on the dead peer's internal RPC.
     | Connect | `itdastream.internal.nio.connect.timeout.ms` | `5000` |
     | Response read (client) | `itdastream.internal.nio.read.timeout.ms` | `30000` |
     | Request read + response write (server) | `itdastream.internal.nio.socket.timeout.ms` | `30000` |
-    | Request write (client) | *fixed in code* | 10s |
+    | Request write (client) | `itdastream.internal.nio.write.timeout.ms` | `10000` |
 
     Each is far below any realistic peer-to-peer round trip on a healthy cluster but above the
     worst-case TCP retransmit on a busy network.

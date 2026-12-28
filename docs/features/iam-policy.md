@@ -18,7 +18,7 @@ A policy is a JSON object with a `Version` and a list of `Statement` objects.
       "Sid": "AllowProduceToOrders",
       "Effect": "Allow",
       "Action": ["kafka:Produce", "kafka:Metadata"],
-      "Resource": "arn:stream:kafka:topic:orders-*"
+      "Resource": "orders-*"
     }
   ]
 }
@@ -26,7 +26,7 @@ A policy is a JSON object with a `Version` and a list of `Statement` objects.
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `Version` | Yes | Policy language version. Use `"2012-10-17"`. |
+| `Version` | No | Policy language version. Use `"2012-10-17"`; the value is not checked. |
 | `Statement` | Yes | One or more statements. Each is evaluated independently and the overall decision is combined per the rules below. |
 | `Statement[].Sid` | No | Free-form identifier for the statement. Useful for audit and diff. |
 | `Statement[].Effect` | Yes | `"Allow"` or `"Deny"`. Case-insensitive. |
@@ -46,16 +46,17 @@ arn:stream:kafka:<resource-type>:<id>
 
 | Resource type | Example ARN | Guards |
 |---------------|-------------|--------|
-| `topic` | `arn:stream:kafka:topic:orders` | Topic-scoped admin operations |
-| `cluster` | `arn:stream:kafka:cluster:cluster-1` | Cluster-wide operations (CreateTopic, DeleteTopic, UpdateTopic, Rebalance, Cleanup) |
-| `iam` | `arn:stream:kafka:iam:*` | User/group/policy/password management |
+| `cluster` | `arn:stream:kafka:cluster:cluster-1` | Topic administration through the Admin API (CreateTopic, DeleteTopic, UpdateTopic) and cluster-wide operations (Rebalance, Cleanup, Drain, connections, streaming jobs, backup, …) |
+| `iam` | `arn:stream:kafka:iam:*` | User, group, policy, access key and SSO management |
 | `kms` | `arn:stream:kafka:kms:*` | KMS key listing, creation, rotation |
 
-The cluster id segment is the `cluster.id` configured on the broker.
+The cluster id segment is the `itdastream.cluster.id` configured on the broker.
+
+There is no topic ARN: no call is checked against `arn:stream:kafka:topic:<name>`, so a statement whose `Resource` is only that form never matches.
 
 ### Data-plane resources are bare topic names
 
-The Kafka wire-protocol handlers (Produce, Fetch, CreateTopics, DeleteTopics on the Kafka port) authorize against the **bare topic name**, not an ARN. This is intentional — the wire protocol carries topic names, and translating to an ARN at request time would force every client to know the cluster id.
+The Kafka wire-protocol handlers (Produce, Fetch, CreateTopics, DeleteTopics, IncrementalAlterConfigs on the Kafka port) authorize against the **bare topic name**, not an ARN. This is intentional — the wire protocol carries topic names, and translating to an ARN at request time would force every client to know the cluster id.
 
 | Action | Resource string actually checked |
 |--------|----------------------------------|
@@ -63,16 +64,20 @@ The Kafka wire-protocol handlers (Produce, Fetch, CreateTopics, DeleteTopics on 
 | `kafka:Fetch` | `orders` |
 | `kafka:CreateTopic` (wire protocol) | `orders` |
 | `kafka:DeleteTopic` (wire protocol) | `orders` |
+| `kafka:UpdateTopic` (wire protocol) | `orders` |
+| `kafka:DeleteConsumerGroup` | the group id |
 
-A policy intended to cover both data-plane and control-plane access for a topic must therefore include **both** forms in `Resource`, or use a wildcard:
+A policy intended to cover topic administration from Kafka tools **and** from the Admin API must therefore include the topic name and the cluster ARN in `Resource`, or use a wildcard:
 
 ```json
 {
   "Effect": "Allow",
-  "Action": ["kafka:Produce", "kafka:Fetch"],
-  "Resource": ["orders-*", "arn:stream:kafka:topic:orders-*"]
+  "Action": ["kafka:CreateTopic", "kafka:DeleteTopic", "kafka:UpdateTopic"],
+  "Resource": ["orders-*", "arn:stream:kafka:cluster:<cluster-id>"]
 }
 ```
+
+On the Admin API the resource is the whole cluster, so that statement allows administering every topic there.
 
 Or, the simplest catch-all:
 
@@ -94,6 +99,8 @@ All actions live under the `kafka:` namespace. Wildcards work at any depth: `kaf
 | `kafka:Fetch` | bare topic name | `FetchHandler` |
 | `kafka:CreateTopic` | bare topic name | `CreateTopicsHandler` |
 | `kafka:DeleteTopic` | bare topic name | `DeleteTopicsHandler` |
+| `kafka:UpdateTopic` | bare topic name | `IncrementalAlterConfigsHandler` |
+| `kafka:DeleteConsumerGroup` | group id | `DeleteGroupsHandler` |
 
 ### Control plane — Topics (Admin HTTP API, port 8080)
 
@@ -119,6 +126,7 @@ All actions live under the `kafka:` namespace. Wildcards work at any depth: `kaf
 | `kafka:ReadBrokerLogs` | `arn:stream:kafka:cluster:<cluster-id>` | `GET /admin/logs/tail` (broker logs) |
 | `kafka:BrowseStorage` | `arn:stream:kafka:cluster:<cluster-id>` | `GET /admin/browser/*` (Log Storage page) |
 | `kafka:ManageBackup` | `arn:stream:kafka:cluster:<cluster-id>` | every `/admin/api/backup/*` route |
+| `kafka:PromoteCluster` | `arn:stream:kafka:cluster:<cluster-id>` | `POST /admin/api/cluster/promote` ([Disaster Recovery](disaster-recovery.md)) |
 
 Read-only listings (topics, nodes, connections with masked secrets, streaming jobs, job logs, IAM listings) only need a valid session. See the [Admin REST API](admin-rest-api.md) for the full mapping.
 
@@ -128,7 +136,6 @@ Read-only listings (topics, nodes, connections with masked secrets, streaming jo
 |--------|---------------|
 | `kafka:CreateUser` | `arn:stream:kafka:iam:*` |
 | `kafka:DeleteUser` | `arn:stream:kafka:iam:*` |
-| `kafka:UpdatePassword` | `arn:stream:kafka:iam:*` |
 | `kafka:CreateGroup` | `arn:stream:kafka:iam:*` |
 | `kafka:DeleteGroup` | `arn:stream:kafka:iam:*` |
 | `kafka:CreatePolicy` | `arn:stream:kafka:iam:*` |
@@ -147,7 +154,7 @@ Read-only listings (topics, nodes, connections with masked secrets, streaming jo
 
 ### Defined but not yet enforced
 
-These action names appear in policy templates and are reserved for future enforcement. They are not currently checked at request time, so policies using them are accepted but have no runtime effect: `kafka:Metadata`, `kafka:InitProducerId`, `kafka:JoinGroup`, `kafka:SyncGroup`, `kafka:Heartbeat`, `kafka:LeaveGroup`, `kafka:OffsetCommit`, `kafka:OffsetFetch`.
+These action names appear in policy templates and are reserved for future enforcement. They are not currently checked at request time, so policies using them are accepted but have no runtime effect: `kafka:UpdatePassword` (a user changes their own password with the old one), `kafka:Metadata`, `kafka:InitProducerId`, `kafka:JoinGroup`, `kafka:SyncGroup`, `kafka:Heartbeat`, `kafka:LeaveGroup`, `kafka:OffsetCommit`, `kafka:OffsetFetch`.
 
 ---
 
@@ -167,7 +174,7 @@ In short: **explicit Deny > explicit Allow > implicit Deny**.
 - `*` matches any sequence of characters (including empty).
 - `?` matches exactly one character.
 - Without `*` or `?`, the comparison is a case-sensitive exact match.
-- Patterns are compiled once per process and cached (up to 10,000 entries).
+- Patterns are compiled once per process and cached (up to `itdastream.iam.policy.pattern.cache.max.entries`, default 10,000).
 
 ---
 
@@ -199,7 +206,7 @@ Names are unique: creating a user, group or policy that already exists is refuse
       "Sid": "OrdersProducer",
       "Effect": "Allow",
       "Action": ["kafka:Produce", "kafka:Metadata", "kafka:InitProducerId"],
-      "Resource": ["orders", "arn:stream:kafka:topic:orders"]
+      "Resource": "orders"
     }
   ]
 }
@@ -224,7 +231,7 @@ Names are unique: creating a user, group or policy that already exists is refuse
         "kafka:OffsetCommit",
         "kafka:OffsetFetch"
       ],
-      "Resource": ["orders-*", "arn:stream:kafka:topic:orders-*"]
+      "Resource": "orders-*"
     }
   ]
 }
@@ -247,7 +254,7 @@ Names are unique: creating a user, group or policy that already exists is refuse
       "Effect": "Deny",
       "Action": [
         "kafka:CreateTopic", "kafka:DeleteTopic", "kafka:UpdateTopic",
-        "kafka:CreateUser", "kafka:DeleteUser", "kafka:UpdatePassword",
+        "kafka:CreateUser", "kafka:DeleteUser",
         "kafka:CreateGroup", "kafka:DeleteGroup",
         "kafka:CreatePolicy", "kafka:DeletePolicy", "kafka:UpdateIAM",
         "kafka:CreateKey", "kafka:RotateKey",
@@ -268,7 +275,7 @@ Because explicit Deny wins, a broad Allow paired with a narrow Deny is the idiom
   "Version": "2012-10-17",
   "Statement": [
     { "Sid": "ProduceAnywhere", "Effect": "Allow", "Action": "kafka:Produce", "Resource": "*" },
-    { "Sid": "BlockPii", "Effect": "Deny", "Action": "kafka:Produce", "Resource": ["pii-*", "arn:stream:kafka:topic:pii-*"] }
+    { "Sid": "BlockPii", "Effect": "Deny", "Action": "kafka:Produce", "Resource": "pii-*" }
   ]
 }
 ```
@@ -279,4 +286,4 @@ Because explicit Deny wins, a broad Allow paired with a narrow Deny is the idiom
 
 - **`Condition` is parsed but not evaluated.** Authoring conditions today does nothing; the field exists for forward compatibility.
 - **Anonymous requests** bypass policy evaluation only when authentication is disabled at the listener level; once SASL is enabled, every request is mapped to a user before authorization runs.
-- **Resource form is asymmetric** between data plane (bare names) and control plane (ARNs). Use both forms in `Resource`, or use `"*"`, when a policy spans both surfaces.
+- **Resource form is asymmetric** between data plane (bare names) and control plane (ARNs). Use the topic name and the cluster ARN in `Resource`, or `"*"`, when a policy spans both surfaces.

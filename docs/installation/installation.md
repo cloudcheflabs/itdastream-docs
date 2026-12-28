@@ -16,7 +16,7 @@ Java. Before installing, make sure the following are available.
 | Requirement | Details |
 | --- | --- |
 | **Java** | Java 17 or later (the broker is built and tested on Java 17). |
-| **ZooKeeper** | Used for cluster coordination &mdash; broker membership, controller (leader) election, topic metadata, consumer group offsets. A bundled ZooKeeper is included in the distribution for local use. |
+| **ZooKeeper** | Used for cluster coordination &mdash; broker membership, controller (leader) election, write fences, streaming job assignment. Topic metadata and consumer group offsets are kept in the bucket. A bundled ZooKeeper is included in the distribution for local use. |
 | **S3-compatible storage** | All log data is persisted to an object store. Amazon S3, MinIO, or any S3-API-compatible service works. |
 | **Operating system** | Linux or macOS. |
 | **Memory** | At least 2 GB of free RAM per broker for evaluation; size up for production. |
@@ -45,6 +45,9 @@ itdastream-1.1.0/
 ├── bin/        # start/stop scripts and Kafka-compatible CLI tools
 ├── conf/       # configuration files
 ├── lib/        # broker and dependency JARs
+├── sdk/        # Streaming SDK JAR
+├── admin-ui/   # admin console
+├── data/       # local state (created by the broker)
 └── logs/       # broker log output
 ```
 
@@ -170,9 +173,9 @@ Because brokers are stateless, scaling out is straightforward:
 3. Start each broker with `bin/start-broker.sh`.
 
 Brokers discover one another through ZooKeeper, one is elected as the
-controller, and clients are automatically routed to partition leaders. No
-broker carries a persistent identity &mdash; a broker ID is derived from its
-IP and port.
+controller, and clients are automatically routed to partition leaders. A
+broker ID is derived from the broker's IP and port on its first start and kept in
+`itdastream.broker.id.file` (in the data directory); later starts reuse it.
 
 Partition leadership is **assigned, not elected**: every metadata response
 spreads a topic's partitions across the brokers that are currently serving. A
@@ -201,7 +204,8 @@ stops. `bin/stop-broker.sh` does this on its own too &mdash; see
 A container image can be built from the source repository's `Dockerfile`.
 Run the container with the same `ITDASTREAM_*` environment variables, and
 publish the Kafka port (`9092`) and the admin port (`8080`). A reachable
-ZooKeeper and S3 endpoint are still required.
+ZooKeeper and S3 endpoint are still required. Always pass your own
+`ITDASTREAM_MASTER_KEY`; do not run with the value built into the image.
 
 ## Stopping the Servers
 

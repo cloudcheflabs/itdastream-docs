@@ -2,9 +2,9 @@
 
 ItdaStream ships with a small **built-in schema registry** exposed through the admin API. It
 stores versioned schemas (Avro by default) under a subject name and hands each registered schema a
-cluster-unique integer **schema id**. The streaming engine uses it to decode Avro records on the
-[no-code](streaming-no-code.md) and [SDK](streaming-sdk.md) Kafka → Iceberg paths, and any
-application can register and look up schemas over REST.
+cluster-unique integer **schema id**. Any application can register and look up schemas over REST. Avro streaming
+jobs read their schemas from a Confluent-compatible registry — see
+[below](#using-it-with-avro-streaming-jobs).
 
 There is no separate service to deploy — the registry is part of the broker's admin HTTP server
 (default port `8080`), and its data is shared across the whole cluster.
@@ -20,14 +20,16 @@ Registration is coordinated through ZooKeeper so every broker sees the same sche
   for fast lookup.
 - Registering the same subject again creates the **next version** (`version = current versions + 1`);
   ids are never reused.
-
-*(Source: `RocksDbMetadataStore.registerSchema` in `itdastream-metadata`.)*
+- With `itdastream.metadata.storage=bucket` (the default) every schema is also written to the bucket next to
+  the log, and a cluster started against an empty ZooKeeper restores its schemas from there
+  ([Disaster Recovery](disaster-recovery.md)).
 
 ## REST API
 
 All endpoints live under `/admin/schemas` on the admin HTTP server and require the standard admin
 auth (`Authorization: Bearer <JWT>` or `Authorization: Token <ITOK…>` — see
-[IAM](iam.md)).
+[IAM](iam.md)). Registering needs the IAM action `kafka:RegisterSchema`; reading only needs a session. A
+subject whose name contains a dot cannot be addressed through these paths.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -62,10 +64,13 @@ curl -s http://localhost:8080/admin/schemas/ids/42              -H "Authorizatio
 When a streaming source is configured with `format=avro`, the executor decodes each Kafka record
 using the **Confluent-style wire format** (a magic byte followed by a 4-byte schema id), resolving
 the id against a schema registry. Point the source at the registry with the `schemaRegistryUrl`
-field on the source node of the job spec (or `Source.kafka(topic).format("avro").property(...)` in
-the SDK). The streaming Avro client fetches a schema with `GET {schemaRegistryUrl}/schemas/ids/{id}`,
-so `schemaRegistryUrl` must be the base that serves that path — for the built-in registry that is
-`http://<broker>:8080/admin`.
+field on the `kafka` node of the job spec, submitted over REST or with `bin/submit.sh`; it is required
+for `avro`, and neither the Admin UI form nor the SDK's `Source` sets it.
+
+The streaming Avro client fetches a schema with `GET {schemaRegistryUrl}/schemas/ids/{id}` and sends no
+credentials, so the registry must serve that path without authentication — for example a Confluent
+Schema Registry reachable from the brokers. The built-in registry requires a token on every call and
+cannot be used here.
 
 ```json
 {
@@ -74,11 +79,10 @@ so `schemaRegistryUrl` must be the base that serves that path — for the built-
   "kafka": {
     "topic": "events",
     "format": "avro",
-    "schemaRegistryUrl": "http://broker:8080/admin"
+    "schemaRegistryUrl": "http://schema-registry:8081"
   },
   "sink": { "type": "table", "connectionId": "prod-iceberg", "table": "analytics.events" },
   "commitIntervalMs": 5000, "checkpointIntervalMs": 5000
 }
 ```
 
-*(Source: `SchemaRegistryClient` and `KafkaStreamSource` in `itdastream-streaming`.)*

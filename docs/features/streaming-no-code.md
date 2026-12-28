@@ -61,7 +61,7 @@ curl -X POST http://broker:8080/admin/connections \
   -H "Authorization: Bearer $JWT" -H 'Content-Type: application/json' \
   -d '{"connectionId":"prod-iceberg","type":"ICEBERG","properties":{
         "catalog.rest.uri":"http://iceberg-rest:8181","catalog.rest.flavor":"rest",
-        "catalog.warehouse":"s3://warehouse/","catalog.type":"rest",
+        "catalog.warehouse":"s3://warehouse/",
         "s3.endpoint":"http://minio:9000","s3.region":"us-east-1",
         "s3.accessKey":"...","s3.secretKey":"...","s3.pathStyle":"true"}}'
 ```
@@ -83,23 +83,24 @@ curl -X POST http://iceberg-rest:8181/v1/namespaces \
 
 ## Step 3 — Create the streaming job
 
-Open **Streaming → New Job** and fill in:
+Open **Streaming Jobs → New Job** and fill in:
 
 | Field | Example | Meaning |
 |---|---|---|
 | Job Name | `events-to-iceberg` | display name |
 | Source Topic | `events` | topic to consume |
 | Parallelism | `4` | consumer threads in the job's group, spread across brokers |
-| Format | `json` | or `avro` (uses the configured Schema Registry) |
+| Format | `json` | or `avro`, which also needs the registry's address in the job spec: submit such a job [over REST](schema-registry.md#using-it-with-avro-streaming-jobs), the form has no field for it |
 | Sink Type | `Iceberg` | |
 | Iceberg Connection | `prod-iceberg` | the connection from Step 1 |
-| Target Table | `analytics.events` | `namespace.table` |
+| Target Table (namespace.table) | `analytics.events` | the namespace must exist |
+| S3 credentials for this job | As the connection says | or Static / Vended for this job only |
 | Write mode | `Append` | or Upsert / CDC apply (SCD 1) / History (SCD 2) with key columns — see [write modes](iceberg-write-modes.md) |
-| Commit / Checkpoint Interval | `5000` | exactly-once cadence (ms) |
+| Commit / Checkpoint Interval (ms) | `5000` | exactly-once cadence |
 | Filter / Select | *(optional)* | simple transforms |
 
 Click **Create Job**. Within a few seconds the controller assigns the job's consumer threads to
-the worker brokers and they join the consumer group `stream-<jobId>`.
+the brokers and they join the consumer group `stream-<jobId>`.
 
 ---
 
@@ -117,7 +118,7 @@ with any Iceberg engine (Spark, Trino, PyIceberg), or inspect the latest snapsho
 catalog (`total-records` in the snapshot summary).
 
 The job's live status (per-broker thread counts, last completed checkpoint) is available at
-`GET /admin/streaming/jobs/{id}` and on the Streaming page.
+`GET /admin/streaming/jobs/{id}`; the **Streaming Jobs** page shows the job and its live log.
 
 ---
 
@@ -129,8 +130,8 @@ The job's live status (per-broker thread counts, last completed checkpoint) is a
   brokers do not each commit — the controller does one commit per checkpoint aggregating every
   broker's files ([single-committer](streaming-operations.md#single-committer-append-only-iceberg)),
   so parallelism > 1 never causes Iceberg commit conflicts.
-- **Format.** `json` infers columns from the message fields; `avro` decodes via the Schema
-  Registry. For a fixed target table, keep the message schema stable.
+- **Format.** `json` infers columns from the message fields; `avro` decodes via the schema
+  registry named by `schemaRegistryUrl` in the job spec. For a fixed target table, keep the message schema stable.
 - **Write mode.** **Append** adds every record. **Upsert** and **CDC apply** keep one row per key,
   and CDC also applies deletes (`__op = d`) hard, soft or not at all. **History (SCD 2)** keeps every
   version of a key. See [Iceberg Write Modes](iceberg-write-modes.md).
@@ -206,4 +207,4 @@ The same flow works for the other sink types — pick the sink and a matching co
 | HTTP | *(none)* | webhook URL |
 | Console | *(none)* | — (debug) |
 
-Only Iceberg and JDBC are transactional (exactly-once); the others are at-least-once.
+Only Iceberg and JDBC are transactional; the others are at-least-once. See [Exactly-once](streaming.md#exactly-once).

@@ -9,11 +9,12 @@ Open **Governance > OpenTelemetry Export** in the admin console as an administra
 
 | Field | |
 |---|---|
+| **Send telemetry** | The switch that turns sending on |
 | **Endpoint** | Base address of the receiver, such as `http://ontul.example:4318`. `/v1/logs`, `/v1/traces` and `/v1/metrics` are added |
 | **Token** | Sent as `Authorization: Token …`. A value with a space is sent as it is (`Bearer …`). Stored encrypted and never shown again; enter it anew when the endpoint changes |
-| **Logs**, **Traces**, **Metrics** | What to send |
+| **What to send** | logs, traces, metrics — each on its own |
 | **Least severe log level** | What is below is not sent. The log files do not change |
-| **Share of traces** | Share of traces sent, 0 to 1 |
+| **Share of traces (0 – 1)** | Share of traces sent |
 | **Metrics every (seconds)** | Seconds between two sends |
 
 **Send a test line** sends one log line with what is on the screen and shows the receiver's answer. **Save** applies to every
@@ -45,3 +46,16 @@ The keys `itdastream.otel.export.*` in `itdastream.properties` are the defaults 
 | `itdastream.otel.export.logLevel` | `INFO` |
 | `itdastream.otel.export.sampleRatio` | `1` |
 | `itdastream.otel.export.metricsIntervalSeconds` | `60` |
+| `itdastream.otel.export.excludeLoggers` — loggers (name prefixes, comma-separated) whose lines are never sent, because they may quote record values | `com.cloudcheflabs.itdastream.streaming.sink.,com.cloudcheflabs.itdastream.connector.,com.cloudcheflabs.itdastream.sdk.` |
+| `itdastream.otel.export.apply.wait.ms` — how long **Save** waits for the leader's own exporter to follow before it answers; the change goes on after that (ms) | `3000` |
+| `itdastream.otel.export.peer.timeout.ms` — how long a broker waits for another broker's export state for the table (ms) | `3000` |
+
+## REST API
+
+Administrators only.
+
+| Method | Path | |
+|---|---|---|
+| GET | `/admin/api/telemetry-export` | The settings (the token only as set / not set) and the state of every node |
+| PUT | `/admin/api/telemetry-export` | Save the settings |
+| POST | `/admin/api/telemetry-export/test` | Send one test line and return the receiver's answer |

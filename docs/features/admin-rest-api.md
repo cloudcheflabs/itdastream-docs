@@ -15,13 +15,17 @@ Every broker serves the admin API on its admin port (`itdastream.admin.ui.port`,
 - A token stops working when its user is deleted; an ITOK token stops working when its key is revoked or expires.
 - Until a user has changed their initial password, every API call (including with their ITOK token) answers `403` with `requirePasswordChange: true`.
 
-Public endpoints (no token): `POST /admin/login`, `POST /admin/change-password`, `/admin/auth/sso/*`, `GET /admin/health`, `GET /metrics` (Prometheus).
+Public endpoints (no token): `POST /admin/login`, `POST /admin/change-password`, `/admin/auth/sso/*`, `GET /admin/health` (`{"status":"OK",…}`, or `503` with `STARTING` until the broker is ready), `GET /metrics` (Prometheus).
 
 ## Authorization
 
-Every call is checked against the caller's IAM policies (`authorize(user, action, resource)`; see the [IAM Policy Reference](iam-policy.md)). The console hides buttons from non-administrators, but the check is on the server: a missing permission answers `403 {"status":"error","message":"Forbidden: <action> is not allowed for <user>"}`. `CLUSTER` below stands for `arn:stream:kafka:cluster:<cluster-id>`.
+Calls that change something, and those that expose logs, storage, KMS keys or backups, are checked against the caller's IAM policies (`authorize(user, action, resource)`; see the [IAM Policy Reference](iam-policy.md)). Endpoints marked *signed in* only need a valid session. The console hides buttons from non-administrators, but the check is on the server: a missing permission answers `403 {"status":"error","message":"Forbidden: <action> is not allowed for <user>"}`. `CLUSTER` below stands for `arn:stream:kafka:cluster:<cluster-id>`.
 
-Malformed requests (invalid JSON, a missing or mistyped field, an invalid name, a duplicate) answer `400` with the reason instead of `500`.
+Malformed requests (invalid JSON, a missing or mistyped field, an invalid name, a duplicate) answer `400` with the reason. Other answers a client should expect:
+
+- `403` also when the [license](license.md) refuses the call (topic creation and changes, new streaming jobs).
+- `503` when a write reaches a follower while no leader is elected: the change was not applied.
+- A path that contains a dot is treated as a static file, not as an API call. Topics, users, groups, policies, keys and schema subjects whose name contains `.` cannot be addressed through a `/{name}` path; the answer is the console page, not JSON. For topics use a Kafka client instead.
 
 ## Endpoints
 
@@ -32,20 +36,23 @@ Malformed requests (invalid JSON, a missing or mistyped field, an invalid name, 
 | GET | `/admin/nodes` | signed in | Brokers with host, ports, draining flag |
 | GET | `/admin/zookeeper` | signed in | Ensemble status and this broker's session |
 | GET | `/admin/monitoring/metrics?startTs&endTs` | signed in | Per-broker metric samples (served by the leader) |
-| GET | `/admin/cluster/metrics`, `/admin/metrics` | signed in | Current metrics |
+| GET | `/admin/cluster/metrics`, `/admin/metrics` | signed in | Current metrics. Brokers of the cluster read `/admin/metrics` of each other without a token |
 | GET | `/admin/logs/tail?lines&offset&targetHost&targetPort` | `kafka:ReadBrokerLogs` on CLUSTER | `targetHost`/`targetPort` must be a registered broker's admin endpoint |
 | GET / POST | `/admin/maintenance/drain` | POST: `kafka:Drain` | `{"brokerId","draining"}` |
 | POST | `/admin/maintenance/logstore/rebalance` | `kafka:Rebalance` | |
-| POST | `/admin/maintenance/cleanup/trigger` | `kafka:Cleanup` | |
+| POST | `/admin/maintenance/cleanup/trigger` | `kafka:Cleanup` | `{"topic","retentionMs"}` |
+| GET | `/admin/maintenance/cleanup/history` | signed in | The latest cleanups, up to `itdastream.admin.cleanup.history.max.records` |
+| GET | `/admin/api/cluster/mode` | signed in | `active` or `standby`, and whether the cluster was promoted — see [Disaster Recovery](disaster-recovery.md) |
+| POST | `/admin/api/cluster/promote` | `kafka:PromoteCluster` on CLUSTER | Makes a standby cluster active; already active → 409 |
 
 ### Topics
 
 | Method | Path | Permission | Notes |
 |---|---|---|---|
 | GET | `/admin/topics`, `/admin/topics/sizes`, `/admin/topics/details/{topic}` | signed in | |
-| POST | `/admin/topics` | `kafka:CreateTopic` | `{"topic","numPartitions"}`; name `[a-zA-Z0-9._-]{1,249}`, partitions ≥ 1; existing name → 400 |
+| POST | `/admin/topics` | `kafka:CreateTopic` | `{"topic","numPartitions"?,"replicationFactor"?,"configs"?}`; name `[a-zA-Z0-9._-]{1,249}`, partitions ≥ 1 (default `itdastream.topic.default.partitions`); existing name → 400 |
 | POST | `/admin/topics/partitions` | `kafka:UpdateTopic` | `{"topic","numPartitions"}`; increase only |
-| DELETE | `/admin/topics/{topic}` | `kafka:DeleteTopic` | Unknown topic → 404 |
+| DELETE | `/admin/topics/{topic}` | `kafka:DeleteTopic` | Unknown topic → 404. The segments are removed in the background after the answer |
 
 ### Log storage
 
@@ -59,11 +66,11 @@ Malformed requests (invalid JSON, a missing or mistyped field, an invalid name, 
 | Method | Path | Permission | Notes |
 |---|---|---|---|
 | GET | `/admin/connections` | signed in | Secret-looking properties are returned as `***` |
-| POST / PUT / DELETE | `/admin/connections[/{id}]`, `POST /admin/connections/test` | `kafka:ManageConnections` | PUT keeps a property sent as `***` |
+| POST / PUT / DELETE | `/admin/connections[/{id}]`, `POST /admin/connections/test` | `kafka:ManageConnections` | POST answers `201`. PUT keeps a property sent as `***`. `test` does not contact the system yet: it always answers `ok: true` |
 | GET | `/admin/streaming/jobs[/{id}]` | signed in | Inline secrets in a job spec are returned as `***` |
-| POST | `/admin/streaming/jobs` | `kafka:SubmitStreamingJob` | Also used by `bin/submit.sh` with an ITOK token |
+| POST | `/admin/streaming/jobs` | `kafka:SubmitStreamingJob` | Also used by `bin/submit.sh` with an ITOK token. Returns `{"status":"ok","jobId"}`; a spec that carries the `jobId` of an existing job replaces that job |
 | DELETE | `/admin/streaming/jobs/{id}` | `kafka:KillStreamingJob` | Returns `{"status":"ok","stopped":true}` once every broker stopped the job (waits up to `itdastream.admin.streaming.kill.wait.ms`) |
-| GET | `/admin/streaming/jobs/{id}/log`, `/admin/streaming/joblogs` | signed in | |
+| GET | `/admin/streaming/jobs/{id}/log`, `/admin/streaming/joblogs` | signed in | At most 5,000 log lines; `from=` returns the lines from that index on |
 | GET / POST | `/admin/deps` | POST: `kafka:UploadDependency` | Job dependency JARs |
 | POST | `/admin/iceberg/publish` | `kafka:PublishIceberg` | WAP fast-forward / cherry-pick |
 | GET | `/admin/schemas/subjects`, `.../{subject}/latest`, `/admin/schemas/ids/{id}` | signed in | |
@@ -80,10 +87,10 @@ Malformed requests (invalid JSON, a missing or mistyped field, an invalid name, 
 | POST | `/admin/iam/groups` / DELETE `/admin/iam/groups/{name}` | `kafka:CreateGroup` / `kafka:DeleteGroup` | Existing group → 400 |
 | POST | `/admin/iam/policies` / DELETE `/admin/iam/policies/{name}` | `kafka:CreatePolicy` / `kafka:DeletePolicy` | Invalid document → 400; `AdministratorAccess` cannot be deleted |
 | POST | `/admin/iam/add-user-to-group`, `remove-user-from-group`, `attach-group-policy`, `detach-group-policy` | `kafka:UpdateIAM` | Unknown user / group / policy → 400 |
-| POST | `/admin/iam/keys` | `kafka:CreateKey` | Returns access key, secret key and ITOK token once |
+| POST | `/admin/iam/keys` | `kafka:CreateKey` | `{"userId","expiresAt"?}`; returns access key, secret key and ITOK token once; unknown user → 404 |
 | GET | `/admin/iam/download-key/{user}/{accessKey}` | the key's owner, or `kafka:CreateKey` | CSV; a key under the wrong owner → 404 |
 
-### KMS, SSO, backup
+### KMS, SSO, backup, license, telemetry
 
 | Method | Path | Permission |
 |---|---|---|
@@ -94,6 +101,10 @@ Malformed requests (invalid JSON, a missing or mistyped field, an invalid name, 
 | GET / POST | `/admin/api/backup/config`, `/run`, `/history`, `/list`, `/restore` | `kafka:ManageBackup` on CLUSTER |
 | GET | `/admin/license` | signed in (never returns the key) — see [License](license.md#status-api) |
 | POST | `/admin/license` | administrator |
+| GET / PUT | `/admin/api/telemetry-export` | administrator — see [OpenTelemetry Export](telemetry-export.md#rest-api) |
+| POST | `/admin/api/telemetry-export/test` | administrator |
+
+`POST /admin/api/backup/restore` answers `200` with `{"restored": true|false, "backupId"}`: check `restored`, not only the status code.
 
 ## Paging the list endpoints
 
@@ -135,4 +146,4 @@ The console uses the paged forms: Topics, IAM users, the streaming log history a
 
 ## Static files
 
-The console bundle is served from `itdastream.admin.ui.static.path`. Paths are resolved and must stay inside that directory; anything else answers `404`. A browser navigation to a console route (for example a reload of `/admin/topics`) is answered with the console itself, while API calls on the same path return JSON.
+The console bundle is served from `itdastream.admin.ui.static.path`. Paths are resolved and must stay inside that directory; one that leads outside answers `404`, and an unknown one inside answers the console page. A browser navigation to a console route (for example a reload of `/admin/topics`) is answered with the console itself, while API calls on the same path return JSON.

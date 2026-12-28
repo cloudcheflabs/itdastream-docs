@@ -8,7 +8,7 @@ ItdaStream implements 26 standard Apache Kafka APIs with multi-version support. 
 - **Topic Management**: CreateTopics, DeleteTopics with optional auto-creation
 - **Transactions**: InitProducerId, AddPartitionsToTxn, AddOffsetsToTxn, EndTxn, TxnOffsetCommit (full exactly-once semantics)
 - **Cluster & Config**: ApiVersions, DescribeConfigs, IncrementalAlterConfigs
-- **Authentication**: SaslHandshake, SaslAuthenticate (SASL/PLAIN, SASL_SSL)
+- **Authentication**: SaslHandshake, SaslAuthenticate (SASL/PLAIN, and SASL/OAUTHBEARER while an identity provider is configured), over plaintext or TLS
 
 The 26 APIs are the request handlers registered in `RequestDispatcher` plus `SaslAuthenticate` (processed inline by the network auth layer). Standard client operations — producing, consuming, consumer-group membership, topic administration, and transactions — all work against these handlers.
 
@@ -39,8 +39,6 @@ What 1.1.0 was run against, with the real client of each distribution:
 | Kafka **4.2.2** command-line tools | Topic create/describe/delete, idempotent produce with every codec, consume, transactions with `read_committed`, consumer-group list/describe/reset/delete, topic config describe/alter |
 | Kafka **3.9.1** command-line tools | The same 21 checks |
 | Kafka Connect **4.2.2**, distributed worker | Its three compacted internal topics, a source and a sink connector, a worker restart that resumes without re-reading or duplicating |
-
-The checks are in the distribution's source tree as `tests/kafka-client-compat-test.sh`; point `KAFKA_HOME` at an extracted Kafka distribution and `BOOTSTRAP` at a cluster to run them with another client version.
 
 Not served: the KIP-848 consumer group protocol (`group.protocol=consumer`) — use the default `classic` protocol — and the newer admin APIs a 4.x `AdminClient` falls back from on its own (`DescribeCluster`, `DescribeTopicPartitions`). A request for an API or version the broker does not serve is refused by the client before it is sent, with `UnsupportedVersionException`.
 

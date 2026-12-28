@@ -83,11 +83,7 @@ extra:
   generator: false
   version:
     provider: mike
-    default: 2.2.0
-
-
-extra_javascript:
-  - javascripts/extra.js
+    default: 1.1.0
 
 
 markdown_extensions:

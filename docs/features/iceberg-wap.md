@@ -87,7 +87,7 @@ publishing.
 
 ## Publishing — `POST /admin/iceberg/publish`
 
-Once the audit branch passes, publish it onto `main`. The endpoint supports two operations.
+Once the audit branch passes, publish it onto `main`. Publishing needs the IAM action `kafka:PublishIceberg`. The endpoint supports two operations.
 
 ### fast_forward
 
@@ -119,7 +119,6 @@ curl -X POST http://broker:8080/admin/iceberg/publish \
     "operation":"cherrypick",
     "schema":"db",
     "table":"events",
-    "branch":"main",
     "snapshotId": 1234567890123456789,
     "connectionId":"ice"
   }'
@@ -130,7 +129,7 @@ curl -X POST http://broker:8080/admin/iceberg/publish \
 | `operation` | `fast_forward` | `cherrypick` | publish strategy |
 | `schema` | ✓ | ✓ | Iceberg namespace |
 | `table` | ✓ | ✓ | table name |
-| `branch` | ✓ | ✓ | target branch (usually `main`) |
+| `branch` | optional | — | branch to move (default `main`). A cherry-pick always applies to `main` |
 | `to` | ✓ | — | source branch to fast-forward from (e.g. `audit`) |
 | `snapshotId` | — | ✓ | the snapshot to cherry-pick |
 | `connectionId` | ✓ | ✓ | the registered ICEBERG connection |

@@ -30,14 +30,14 @@ Keep these two JARs separate in your head — they have different contents, but 
 
 ## Step 1 — Create an IAM user token (`ITOK…`)
 
-The user token is the recommended SDK / CI credential — it is long-lived and carries the user's group policies. Create an access key for a user (Admin UI → IAM, or the REST API); the response returns three values **once**:
+The user token is the recommended SDK / CI credential — it is long-lived and carries the user's group policies. Create an access key for a user (Admin UI → **Identity Control**, or the REST API); the response returns three values **once**:
 
 ```bash
 curl -s -X POST http://localhost:8080/admin/iam/keys \
   -H "Authorization: Bearer $ADMIN_JWT" \
   -H 'Content-Type: application/json' \
-  -d '{"username": "pipeline-bot"}'
-# → { "accessKey": "AKIA...", "secretKey": "...", "token": "ITOK..." }
+  -d '{"userId": "pipeline-bot"}'
+# → { "accessKey": "9F2C41D07AB3E658", "secretKey": "...", "token": "ITOK..." }
 ```
 
 Keep the `token` (`ITOK…`) safe — it is shown only once. It authenticates programmatic calls via the `Authorization: Token <token>` header, which the SDK sets for you. See [IAM](iam.md) for the credential model and how policies / expiration apply.
@@ -48,7 +48,7 @@ export ITDASTREAM_USER_TOKEN="ITOK..."
 
 ## Step 2 — Set up the submitter project
 
-Create a Gradle project that depends on the SDK. The SDK ships in the itdastream distribution's `lib/`; copy `itdastream-sdk-1.1.0.jar` into a `libs/` folder in your project (or resolve it from your internal artifact repository).
+Create a Gradle project that depends on the SDK. The SDK ships in the itdastream distribution's `sdk/`; copy `itdastream-sdk-1.1.0.jar` into a `libs/` folder in your project (or resolve it from your internal artifact repository).
 
 `build.gradle`:
 
@@ -63,7 +63,7 @@ plugins {
 repositories { mavenCentral() }
 
 dependencies {
-    // The itdastream SDK (from the distribution lib/, or your artifact repo).
+    // The itdastream SDK (from the distribution sdk/, or your artifact repo).
     implementation files('libs/itdastream-sdk-1.1.0.jar')
     // The SDK serializes the spec with Jackson.
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
@@ -129,7 +129,7 @@ Build a single self-contained jar (your `main` + the SDK + Jackson), then run it
 
 java -jar build/libs/purchases-to-iceberg-all.jar \
      http://localhost:8080 "$ITDASTREAM_USER_TOKEN"
-# → Submitted streaming job: job-3f2a...
+# → Submitted streaming job: <jobId, a UUID>
 ```
 
 That single command authenticates, builds the spec, and submits it. The same jar drops straight into a CI step or a scheduler — the token is the only secret it needs.
@@ -156,7 +156,7 @@ System.out.println(handle.status());
 handle.stop();   // stop and delete the job (DELETE /admin/streaming/jobs/{id})
 ```
 
-The job also appears in the Admin UI's streaming view, and the Iceberg table `analytics.purchases` starts receiving rows on the first commit (every `commitInterval`). Query it from any Iceberg-compatible engine (Trino, Spark, …) pointed at the same catalog.
+The job also appears on the Admin UI's **Streaming Jobs** page, and the Iceberg table `analytics.purchases` starts receiving rows on the first commit (every `commitInterval`). Query it from any Iceberg-compatible engine (Trino, Spark, …) pointed at the same catalog.
 
 ## Advanced — custom transforms (uploaded with the job)
 
@@ -195,11 +195,14 @@ String jobId = session
 
 **How the class reaches the broker.** There is no copy-to-`lib/` and no restart. On `start()` the SDK:
 
-1. `GET /admin/deps` to see which JARs the cluster already has (dedup by file name + content), then
+1. `GET /admin/deps` to see which JARs the cluster already has (dedup by file name only), then
 2. `POST /admin/deps` (header `X-File-Name`, raw jar body) for each missing JAR — the broker stores it in the shared object store under `deps/`, and
 3. submits the spec with a `deps: ["my-transforms-all.jar"]` list.
 
-When the controller starts the job, each broker downloads the job's deps from the object store into `data/deps/<jobId>/` and builds a **per-job `URLClassLoader`** over them. `.map("com.example.UpperName")` is then resolved with `Class.forName(name, true, thatLoader)`. The JAR lives with the job: no broker-wide classpath change, no restart, and two jobs can use different versions of the same class without conflict.
+When the controller starts the job, each broker downloads the job's deps from the object store into `<itdastream.streaming.deps.cache.path>/<jobId>/` (default `data/deps`) and builds a **per-job `URLClassLoader`** over them. `.map("com.example.UpperName")` is then resolved with `Class.forName(name, true, thatLoader)`. The JAR lives with the job: no broker-wide classpath change, no restart, and two jobs can use different versions of the same class as long as the JARs have different file names.
+
+!!! warning "Give a changed JAR a new file name"
+    A JAR whose name is already in the dependency store is not uploaded again, even when its content changed. Put a version in the name (`my-transforms-1.1.jar`).
 
 **Build the transform JAR** — itdastream is *provided* (already on the broker), so bundle only your own third-party dependencies:
 
@@ -249,10 +252,10 @@ bin/submit.sh \
 What it does, step by step:
 
 1. Collects JARs from `--jars a.jar,b.jar` and/or `--jar-dirs dir1,dir2`.
-2. `GET /admin/deps` and uploads only the JARs the cluster is missing (dedup by name).
+2. `GET /admin/deps` and uploads only the JARs the cluster is missing (dedup by file name — give a changed JAR a new name).
 3. Injects the uploaded names into the spec's `deps` array.
 4. `POST /admin/streaming/jobs` and prints the `jobId`.
-5. With `--wait`, polls `GET /admin/streaming/jobs/{id}` until it stops (Ctrl-C just stops watching; the job keeps running).
+5. With `--wait`, polls `GET /admin/streaming/jobs/{id}` and prints the job's state (Ctrl-C just stops watching; the job keeps running).
 
 Auth is the same user token as the SDK — pass `--token ITOK…` or export `ITDASTREAM_USER_TOKEN`. A spec with no `operations` (or only `FILTER`/`SELECT`) needs no `--jars` at all — that is the [no-code auto-sink](streaming-no-code.md) path, which also adds the automatic [`_ingest_ts` hourly partition](streaming-no-code.md#automatic-time-partitioning-_ingest_ts).
 

@@ -1,9 +1,10 @@
 # Monitoring and Metrics
 
-ItdaStream collects and exposes comprehensive system and application metrics for monitoring and alerting.
+ItdaStream collects and exposes system and request metrics for monitoring and alerting.
 
-- **Metrics collected**: CPU, memory, disk I/O, network throughput, per-API TPS/latency, cache hit rate, S3 latencies
-- **Storage**: Time-series in RocksDB, controller aggregates from all brokers every 30s, 7-day retention
-- **Prometheus**: `/metrics` endpoint with Gauges, Counters, and Histograms grouped by broker ID
-- **JMX**: Automatic JMX Reporter for Java management tools
+- **Metrics collected**: process CPU, JVM heap and host memory, network packets and bytes in and out, and Kafka requests per second, in total and per API
+- **Storage**: Time-series in RocksDB, controller aggregates from all brokers every 30s (`itdastream.metrics.collector.interval.ms`), 7-day retention (`itdastream.metrics.retention.days`)
+- **Prometheus**: `GET /metrics` on every broker's admin port, without authentication, returns that broker's gauges and counters; scrape every broker
+- **JMX**: the same metrics under the domain `com.cloudcheflabs.itdastream`
+- **OpenTelemetry**: request duration, streaming and commit metrics, logs and traces can be sent to an OTLP receiver — see [OpenTelemetry Export](telemetry-export.md)
 - **Admin console**: the dashboard charts the collected metrics; the [Cluster Topology](cluster-topology.md) page shows every broker and every ZooKeeper server with its role, health, connections, latency and zxid

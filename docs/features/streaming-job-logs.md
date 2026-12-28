@@ -17,7 +17,7 @@ tail a single job without grepping the shared broker log.
 **Admin UI** — on the **Streaming Jobs** page (or **Iceberg Sinks**), click the terminal icon on a
 job. A dark terminal opens and **live-tails** the job's logs (polls every 2 s, auto-scroll, download,
 severity colouring, a `LIVE` badge). Lines are tagged with the broker that produced them (`[b<id>]`),
-so a distributed job's logs from every broker appear merged in one view, in time order.
+so a distributed job's logs from every broker appear merged in one view, in time order. The viewer shows the last 1,200 lines; the endpoint below returns up to 5,000.
 
 **REST** — the same data:
 
@@ -31,7 +31,7 @@ curl -s "http://broker:8080/admin/streaming/jobs/<jobId>/log" \
 ### How it works (and why it survives a restart)
 
 - Each broker buffers a job's lines in memory (ring buffer, `itdastream.streaming.joblogs.max.lines`,
-  default 5000) keyed by the job id, and **flushes them to the object store** every
+  default 5000; a system property, set with `-D` in `conf/jvm.conf`) keyed by the job id, and **flushes them to the object store** every
   `itdastream.streaming.joblogs.flush.interval.ms` (default 3 s) at
   `<prefix>/<jobId>/broker-<brokerId>.log` (`prefix` = `itdastream.streaming.joblogs.prefix`,
   default `jobLogs`).
@@ -101,7 +101,7 @@ creating jobs one by one.
   engine auto-adds the [`_ingest_ts` hidden time partition](streaming-no-code.md#automatic-time-partitioning-_ingest_ts)
   and (for append-only) uses the
   [single-committer](streaming-operations.md#single-committer-append-only-iceberg).
-- The **Active Sinks** table shows every mapping (topic, table, format, write mode, partition, connection)
+- The table shows every mapping (topic, table, format, write mode, partition, connection)
   with inline **live logs** and **kill** per row.
 
 This is just a specialised view over the same `POST /admin/streaming/jobs` API and the same engine —

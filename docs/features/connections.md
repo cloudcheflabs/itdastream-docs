@@ -51,9 +51,9 @@ Managed on the Admin UI **Connections** page, or via the REST API.
 === "Iceberg"
 
     An Iceberg connection describes **two** things: how to reach the REST catalog, and how to
-    reach the object store holding the data. Both halves are required — ItdaStream reads and
-    writes S3 directly with the connection's own keys rather than with credentials the catalog
-    vends (see [Iceberg Catalog Sessions](iceberg-catalog-session.md)).
+    reach the object store holding the data. By default ItdaStream reads and
+    writes S3 with the connection's own keys, so both halves are required; with
+    `s3.credentials=vended` it uses credentials the catalog issues instead (see below).
 
     **Catalog, all flavors**
 
@@ -180,9 +180,10 @@ Managed on the Admin UI **Connections** page, or via the REST API.
 JWT or IAM user-token auth; mutations are forwarded to the controller.
 
 - `GET /admin/connections` — list (secrets masked)
-- `POST /admin/connections` — create `{connectionId, type, description, properties}`
+- `POST /admin/connections` — create `{connectionId, type, description, properties}`, answers `201`
 - `PUT /admin/connections/{id}` — update (a field left as `***` keeps its stored value)
 - `DELETE /admin/connections/{id}` — delete
+- `POST /admin/connections/test` — accepted, but does not contact the system yet: it always answers `ok`
 
 ```bash
 curl -X POST http://broker:8080/admin/connections \
@@ -192,7 +193,6 @@ curl -X POST http://broker:8080/admin/connections \
     "properties":{
       "catalog.rest.uri":"http://iceberg-rest:8181",
       "catalog.rest.flavor":"rest",
-      "catalog.type":"rest",
       "catalog.warehouse":"s3://warehouse/",
       "s3.endpoint":"http://minio:9000","s3.region":"us-east-1",
       "s3.accessKey":"...","s3.secretKey":"...","s3.pathStyle":"true"
@@ -209,7 +209,6 @@ curl -X POST http://broker:8080/admin/connections \
     "properties":{
       "catalog.rest.uri":"http://polaris:8181/api/catalog",
       "catalog.rest.flavor":"polaris",
-      "catalog.type":"rest",
       "catalog.warehouse":"prod_catalog",
       "catalog.rest.client_id":"...","catalog.rest.client_secret":"...",
       "catalog.rest.scope":"PRINCIPAL_ROLE:ALL",

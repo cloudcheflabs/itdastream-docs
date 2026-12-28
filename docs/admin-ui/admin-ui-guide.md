@@ -33,6 +33,7 @@ The login page footer and the sidebar show the ItdaStream version the console wa
 | Component | What it does |
 |---|---|
 | **Refresh** | Reloads the topic list and sizes. |
+| Search, page buttons | The list comes a page at a time; the search finds topics by name on every page. |
 | **New Topic** | Side panel with *Topic Name* and *Number of Partitions*. Names follow Kafka's rule (letters, digits, `.`, `_`, `-`, up to 249 characters); an existing name is refused with *already exists*. |
 | Topic table | Name, partitions, **Data Size** (bytes flushed to object storage), replication and retention (cluster defaults). |
 | Click a topic name | Opens the **Partition Breakdown** panel below the table: one card per partition with its stored size. The ✕ closes it. |
@@ -47,7 +48,7 @@ The login page footer and the sidebar show the ItdaStream version the console wa
 - **Broker table** — id, host / IP, Kafka port, admin port, status (*Serving* / *Draining*).
 - **Drain / Resume** (administrators) — opens a confirmation explaining the effect. A draining broker is left out of the metadata clients receive and gives up partition leadership; requests already on their way are still answered. **Resume** puts it back. The last serving broker cannot be drained (button disabled). When a broker resumes, it catches up with whatever the other brokers wrote to its partitions meanwhile. See [Broker Drain](../features/broker-drain.md).
 - **Log View** (administrators) — a live tail of that broker's log, fetched through the broker you are on. *LIVE STREAM / PAUSED* toggles polling, the refresh icon reloads from the start, the footer shows buffered lines, the offset and whether auto-scroll is on (scroll up to pause it).
-- **ZooKeeper Ensemble** — the connect string and chroot, *N of M Servers Up* with quorum, and per server: role (leader / follower / observer / standalone), status (a server that does not answer shows *Down* with the reason), version, connections, latency, zxid and znode count. The footer shows this broker's own ZooKeeper session (state, server, session id, timeout).
+- **ZooKeeper Ensemble** — the connect string and chroot, *N of M Servers Up* with quorum, and per server: its server id (`myid`), role (leader / follower / observer / standalone), status (a server that does not answer shows *Down* with the reason), version, connections, latency, zxid and znode count. A red line above the table names a duplicate or mismatched server id. The footer shows this broker's own ZooKeeper session (state, server, session id, timeout). See [Cluster Topology](../features/cluster-topology.md#server-ids-myid).
 
 ---
 
@@ -83,10 +84,11 @@ No-code Kafka pipelines: a source topic, optional transforms and a sink. Paralle
 | Field | Meaning |
 |---|---|
 | Job Name | Display name (defaults to the topic). |
-| Source Topic, Parallelism, Format | Topic to consume, consumer count, `json` or `avro`. |
+| Source Topic, Parallelism, Format | Topic to consume, consumer count, `json` or `avro`. An `avro` job also needs the registry's address, which this form does not have: submit it over REST ([Schema Registry](../features/schema-registry.md#using-it-with-avro-streaming-jobs)). |
 | Sink Type | **Iceberg**, Kafka, JDBC, Elasticsearch, NeorunBase, HTTP Webhook, Console. Sinks that need credentials ask for a connection of the matching type. |
 | Iceberg: Target Table | `namespace.table`; the table is created from the JSON shape when missing. |
 | Iceberg: Write mode | Append, Upsert, CDC apply (SCD 1; delete Hard / Soft / Ignore, op column `__op`) or History (SCD 2; valid from / valid to / current columns, optional change time column and deleted flag — sets parallelism 1). See [Iceberg Write Modes](../features/iceberg-write-modes.md). |
+| Iceberg: S3 credentials for this job | *As the connection says*, Static or Vended ([Connection Registry](../features/connections.md)). |
 | Iceberg: WAP branch | Optional; stages every commit on this branch instead of `main` ([Write-Audit-Publish](../features/iceberg-wap.md)). |
 | Kafka: Target Topic, Key Field | Destination topic and optional record key field. |
 | JDBC / NeorunBase: Table Name; Elasticsearch: Index, ID Field; HTTP: Webhook URL | Sink-specific targets. |
@@ -95,9 +97,9 @@ No-code Kafka pipelines: a source topic, optional transforms and a sink. Paralle
 
 ### Active Jobs
 
-Each card shows topic, parallelism, format, status, sink, target and connection.
+Each card shows topic, parallelism, format, status, sink, target and connection, and for Iceberg the write mode and S3 credentials, and who submitted the job.
 
-- **View live logs** (terminal icon) — opens the job log viewer: the merged log of every broker running the job, refreshed every 2 seconds, with a **LIVE** badge, a line count, *auto-scroll*, **Download** (saves `<job name>.log`) and **Close**.
+- **View live logs** (terminal icon) — opens the job log viewer: the merged log of every broker running the job, refreshed every 2 seconds, with a **LIVE** badge, a line count (the last 1,200 lines are shown), *auto-scroll*, **Download** (saves `<job name>.log`) and **Close**.
 - **Kill job** (bin, administrators) — after a confirmation, stops and deletes the job. The call returns once every broker has stopped the job's threads (bounded by `itdastream.admin.streaming.kill.wait.ms`), so nothing produced after the kill is processed. Records not yet committed since the last checkpoint are not written. The job's log history is kept.
 
 ### Log History
@@ -139,7 +141,7 @@ Users, groups and policies in the AWS IAM style. See [AWS IAM-Compatible Access 
 
 ### Policies
 
-- **New Policy** — a name and an IAM JSON document; *Governance Template* fills in a starting document (AdministratorAccess, FullAccess, ReadOnly, ProducerAccess, ConsumerAccess, topic-specific producer/consumer). Invalid JSON or a document without `Statement` is refused with the reason.
+- **New Policy** — a name and an IAM JSON document; *Governance Template* fills in a starting document (AdministratorAccess, FullAccess, ReadOnly, ProducerAccess, ConsumerAccess, topic-specific producer/consumer). In the topic-specific templates replace the `Resource` with the bare topic name: Kafka clients are checked against the name, not an ARN ([IAM Policy Reference](../features/iam-policy.md#data-plane-resources-are-bare-topic-names)). Invalid JSON or a document without `Statement` is refused with the reason.
 - **Edit** (hover the card) — the name is fixed; *Apply Governance Changes* saves the document.
 - **Delete** (hover the card) — not available for `AdministratorAccess`.
 
@@ -154,7 +156,7 @@ Configure OIDC, SAML 2.0 and LDAP / Active Directory without a restart; every br
 - **Save (N)** — counts the changed fields; nothing is saved until you click it.
 - **Test the connection / Check the configuration / Test the bind** — asks the server to try the provider and shows the result or the provider's error.
 - **SAML: This cluster's SP metadata** — downloads `itdastream-sp-metadata.xml` for your identity provider. **Generate an SP keypair** creates the signing key. Paste the provider's metadata XML and click **Read the provider's metadata** to fill the IdP entity id, sign-on URL and signing certificate.
-- **Identity mapping** — map provider groups to ItdaStream groups (`ops=admin-group`), whether unmapped identities may sign in, and the federated session length.
+- **Identity mapping** — map provider groups to ItdaStream groups (`ops:admin-group`), whether unmapped identities may sign in, and the federated session length.
 
 ---
 
@@ -173,7 +175,19 @@ Administrators only (`kafka:ListKms` to view).
 
 Operators only (`kafka:ManageBackup`). Snapshots the KMS keystore and IAM state to S3, the IAM state KMS-encrypted (a backup is refused while the KMS is not initialized). See [Backup & Restore](../features/backup.md).
 
-- **Configuration** — *Enable backup feature*, S3 endpoint / region / bucket / prefix / access key / secret key, interval (minutes), retention (days), cron (5-field, optional; an invalid expression is refused) and path-style addressing (required for ShannonStore / MinIO). The secret is stored but never shown again: the field reads *(unchanged — paste to overwrite)*. The configuration is stored cluster-wide, encrypted, so every broker shows it and a new leader keeps it.
+- **Configuration** — *Enable backup feature*, S3 endpoint / region / bucket / prefix / access key / secret key, interval (minutes), retention (days; stored, but old backups are not deleted — see [Backup & Restore](../features/backup.md#configuration)), cron (5-field, optional; an invalid expression is refused) and path-style addressing (required for ShannonStore / MinIO). The secret is stored but never shown again: the field reads *(unchanged — paste to overwrite)*. The configuration is stored cluster-wide, encrypted, so every broker shows it and a new leader keeps it.
 - **Save** stores the configuration; **Backup Now** (enabled only when backups are enabled) runs a backup on the leader.
 - **Available Backups** — backup ids in the bucket, newest first. **Restore** (with confirmation) replaces the KMS and IAM state on every broker with that snapshot. The current backup configuration is kept.
 - **Recent Runs** — status (`OK` / `ERROR` / `RUNNING`), trigger (`manual`, `scheduled`, `cron`), start time, uploaded / reused stores and bytes. A failed run shows its error message under the status.
+
+---
+
+## OpenTelemetry Export
+
+Administrators only. Sends the brokers' own logs, traces and metrics to an OTLP receiver: the **Send telemetry** switch, *Endpoint*, *Token*, *What to send*, *Least severe log level*, *Share of traces (0 – 1)* and *Metrics every (seconds)*. **Send a test line** shows the receiver's answer, **Save** applies the settings to every broker without a restart, and the table shows for each node what was sent and dropped. See [OpenTelemetry Export](../features/telemetry-export.md).
+
+---
+
+## License
+
+Shows whether the cluster runs its evaluation or a license: type, customer, expiry and days left, and *Writes are refused* once it has ended. Administrators paste a key under **Enter a license key** and click **Apply key**; it is in force on every broker at once. From 30 days before the end a banner appears on every page. See [License](../features/license.md).
