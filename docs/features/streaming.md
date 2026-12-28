@@ -1,7 +1,7 @@
 # Streaming (Kafka → Iceberg / Multi-Sink)
 
 ItdaStream includes a built-in, Flink-style streaming engine. The **controller broker acts as
-the streaming master** and **every other broker acts as a worker**, so streaming runs on the
+the streaming master** and **every broker, the controller included, acts as a worker**, so streaming runs on the
 same cluster that stores your topics — no separate compute cluster to operate.
 
 Two ways to run a pipeline:
@@ -20,10 +20,12 @@ monitoring, scaling, and recovery see [Operations & Tuning](streaming-operations
 ## Key properties
 
 - **Exactly-once to transactional sinks** (Iceberg, JDBC): the sink commit and the Kafka offset
-  commit are aligned at a checkpoint barrier, so a failure never loses or double-writes records.
-  Non-transactional sinks (Kafka, Elasticsearch, HTTP, console) are at-least-once.
-- **Parallelism = consumer-group size**: a job runs N consumer threads, spread across the worker
-  brokers, all in the consumer group `stream-<jobId>`. ItdaStream's existing group coordinator
+  commit are aligned at a checkpoint barrier. An append-only Iceberg sink stores the offsets in the table
+  snapshot itself, so a failure never loses or double-writes records; for JDBC see the
+  [crash window](#exactly-once). Non-transactional sinks (Kafka, Elasticsearch, HTTP, NeorunBase, console)
+  are at-least-once.
+- **Parallelism = consumer-group size**: a job runs N consumer threads, spread across the
+  brokers, all in the consumer group `stream-<jobId>` (or the `groupId` the source names). ItdaStream's existing group coordinator
   distributes the topic partitions across them and rebalances on membership change.
 - **Durable checkpoints on S3**: each checkpoint snapshots the Kafka offsets to S3 (the
   ExchangeManager), KMS-encrypted, so a job reassigned to a different broker resumes exactly
@@ -49,7 +51,7 @@ Every broker runs the same `StreamingService`, which plays one or both roles:
   and writes to the sink (Iceberg, Kafka, …).
 
 The data flows topic → executor threads → sink; in parallel, each executor snapshots its Kafka
-offsets to the S3 ExchangeManager and commits the sink at every checkpoint. So the **control
+offsets and commits the sink at every checkpoint (to the S3 ExchangeManager, or into the table snapshot for an append-only Iceberg sink). So the **control
 plane** (assignments) travels through ZooKeeper, the **checkpoint barriers** through internal NIO,
 and the **data plane** is the consumer group reading partitions and writing to the sink.
 
@@ -67,7 +69,7 @@ threads to its assignment (and heals any missed watch on a periodic tick). The r
 3. Each worker starts/stops `StreamingJobExecutor` threads to match its assignment. Each thread
    is one consumer in the group `stream-<jobId>`.
 4. The controller's `CheckpointCoordinator` triggers checkpoint barriers on an interval; each
-   executor also runs a time-based self-checkpoint as a fallback.
+   executor of any other sink than append-only Iceberg also runs a time-based self-checkpoint as a fallback.
 5. Deleting the job removes the spec; the reconcilers stop the executors.
 
 ---
@@ -85,11 +87,13 @@ executor performs, in order:
 
 Because the offset only advances after the sink commit and the durable offset snapshot, a crash
 either replays from the last committed checkpoint (sink not yet committed) or resumes cleanly
-(sink committed, offsets advanced) — exactly-once. On startup the executor restores the last
+(sink committed, offsets advanced). A crash between steps 1 and 2 leaves the sink committed and the
+offsets not: those records are read again. A keyed Iceberg write collapses them to the same rows; a
+JDBC sink inserts them again. On startup the executor restores the last
 completed checkpoint's offsets from S3 and seeks the consumer there.
 
-An append-only Iceberg sink of a distributed job goes further: the controller is its single
-committer, and every partition is read from the offset stamped in the table by whichever executor
+An append-only Iceberg sink has no such window: the controller is its single
+committer, the offsets are written in the same table snapshot as the data, and every partition is read from the offset stamped in the table by whichever executor
 currently owns it — consumer-group rebalances and broker restarts included. See
 [single-committer and partition ownership](streaming-operations.md#single-committer-append-only-iceberg).
 
@@ -115,23 +119,28 @@ engine; both produce the same job spec (see the REST API below).
 | Sink | Type | Semantics | Notes |
 |---|---|---|---|
 | Iceberg | `table` | exactly-once | append, upsert, CDC apply (SCD 1) or history (SCD 2) — see [write modes](iceberg-write-modes.md); REST catalog (Polaris / vanilla REST / Glue) |
-| JDBC | `jdbc` | exactly-once | transactional; PostgreSQL driver bundled, others added to the classpath |
+| JDBC | `jdbc` | transactional, aligned with the checkpoint | insert only; PostgreSQL driver bundled, others added to the classpath |
 | Kafka | `kafka` | at-least-once | produce to another topic/cluster |
 | Elasticsearch | `elasticsearch` | at-least-once | bulk index |
 | HTTP | `http` | at-least-once | webhook POST |
 | Console | `console` | at-least-once | debug |
 | NeorunBase | `neorunbase` | at-least-once | REST or JDBC mode |
 
+At-least-once covers replays after a failure of the job. A single request that the HTTP, Elasticsearch or
+NeorunBase endpoint refuses, or that does not reach it, is written to the [job log](streaming-job-logs.md) at
+ERROR and not sent again: watch the job log for these sinks.
+
 ---
 
 ## REST API
 
-Job management is exposed under the admin API (JWT or IAM user-token auth; the admin endpoint
-forwards mutations to the controller, so any broker works):
+Job management is exposed under the admin API (JWT or IAM user-token auth). Any
+broker takes the request: it writes the job spec to ZooKeeper, where the controller picks it up:
 
-- `POST /admin/streaming/jobs` — submit a job spec, returns `{jobId}`
+- `POST /admin/streaming/jobs` — submit a job spec, returns `{"status":"ok","jobId":"…"}`. A spec that carries the `jobId`
+  of an existing job replaces that job
 - `GET  /admin/streaming/jobs` — list job specs
-- `GET  /admin/streaming/jobs/{id}` — spec + per-broker status
+- `GET  /admin/streaming/jobs/{id}` — `spec`, and `status` with the threads per broker and the last completed checkpoint
 - `DELETE /admin/streaming/jobs/{id}` — stop and delete
 
 Example job spec:

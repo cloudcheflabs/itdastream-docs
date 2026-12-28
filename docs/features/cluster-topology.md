@@ -97,9 +97,6 @@ and restart that ZooKeeper server: ZooKeeper reads the whitelist only at startup
 Without it every server's id reads `server id unknown (conf not in 4lw.commands.whitelist; add conf there and restart that ZooKeeper server)`.
 The ZooKeeper bundled with itdastream (`conf/zk/zoo.cfg`) ships with `4lw.commands.whitelist=srvr,conf,ruok,stat,mntr`.
 
-`tests/e2e-zk-myid.sh` verifies all of this on a real three-server ensemble, on the API and on the
-Cluster Topology page from a non-secure origin (`tests/ui-e2e/45-zk-myid.mjs`).
-
 ## REST API
 
 Both endpoints need an authenticated session (`Authorization: Bearer <token>`) and are read-only. Any
@@ -111,7 +108,7 @@ The registered brokers:
 
 ```json
 [
-  { "id": "1630712349", "host": "broker-1", "ip": "10.0.0.11", "port": 9092, "adminPort": 8082,
+  { "id": "1630712349", "host": "broker-1", "ip": "10.0.0.11", "port": 9092, "adminPort": 8080,
     "internalNioPort": 9000, "rack": null, "draining": false }
 ]
 ```

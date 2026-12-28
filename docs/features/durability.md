@@ -31,9 +31,6 @@ or the producer's request timeout passes — then the producer gets `REQUEST_TIM
     the object store's upload latency, and watch the broker log for
     `acks=all produce ... not in object storage` warnings.
 
-Measured on a 3-broker cluster on ShannonStore, 500 records/s: acks=1 p50 6 ms / p99 33 ms,
-acks=all p50 60 ms / p99 150 ms.
-
 ## acks=1
 
 The batch is staged under the offsets the broker assigns it, and the staging store's WAL is fsynced
@@ -73,19 +70,6 @@ new offsets, instead of being dropped.
 The consequence for acks=1: an acknowledged record can end up at a different offset than the one
 it was acknowledged with, if leadership moved before it was flushed. With acks=all the offset in the
 acknowledgement is final.
-
-## Verified
-
-`tests/durability-e2e.sh`: every produced value is unique, every acknowledgement is recorded, and
-the topic is read back and compared exactly.
-
-| Scenario | Result |
-|---|---|
-| acks=all, a broker's container and volume removed mid-stream (300 records/s) | 16,456 acknowledged, 0 missing, every offset as acknowledged |
-| acks=1, all three brokers killed -9 | 3,000 acknowledged, 0 missing (replayed from staging) |
-| acks=1, one broker killed holding unflushed records; others write the same offsets; it returns | 5,000 acknowledged, 0 missing (981 moved past the other writes) |
-| acks=0 | completes; the connection is not blocked |
-| ZooKeeper lost entirely and recreated empty | topics, data and group offsets back from the bucket |
 
 ## See also
 

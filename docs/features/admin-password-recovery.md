@@ -17,7 +17,7 @@ filesystem identity can open the socket.
 - A new operator is onboarded and you need to hand them an admin credential.
 
 For day-to-day password changes (the user remembers the old password and
-wants a new one), use the Admin UI's **Change Password** screen instead —
+wants a new one), use **Change Admin Password** on the Admin UI's **Security & KMS** page instead —
 that path requires the old password and does not flag the user for forced
 rotation.
 
@@ -77,7 +77,7 @@ curl -s -X POST http://<broker>:<admin-port>/admin/change-password -H 'Content-T
 `java` from `PATH`. On hosts where the JDK is installed outside `PATH`, set `JAVA_HOME` first:
 
 ```bash
-export JAVA_HOME=/opt/openlogic-openjdk-17.0.7+7-linux-x64
+export JAVA_HOME=/opt/java-17
 bin/itdastream-cli.sh iam:reset-password
 ```
 
@@ -222,7 +222,7 @@ so this works with the variable unset:
 ```bash
 unset ITDASTREAM_MASTER_KEY
 bin/itdastream-cli.sh ping
-# pong
+# pong (leader broker-1)
 ```
 
 If a CLI invocation complains about the key rather than the socket, you are
@@ -270,7 +270,7 @@ fingerprint is the first 12 hex characters of SHA-256 over the **stored,
 salted** password hash — not over the password — so it cannot be checked
 offline against a list of candidate passwords, and setting the same password
 twice gives two different fingerprints. The line also records the user,
-whether the password was broker-generated, the OS user that invoked the CLI,
+whether the password was broker-generated, the OS user the broker process runs as (`invokedAs`),
 and, for a reset run on a follower, the route (`forwardedTo=<leader>` on the
 follower, `forwardedFrom=<follower>` on the leader).
 

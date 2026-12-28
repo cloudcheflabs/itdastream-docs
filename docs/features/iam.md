@@ -3,7 +3,7 @@
 ItdaStream implements an AWS IAM-compatible policy-based authorization system with users, groups, and JSON policies for fine-grained access control.
 
 - **Policy format**: Standard AWS IAM JSON syntax with Effect/Action/Resource statements
-- **Supported actions**: Data (Produce, Fetch), Topic management (Create, Delete), IAM operations, KMS operations
+- **Supported actions**: Data (Produce, Fetch), topic and consumer group management, IAM, KMS, streaming, backup and cluster operations
 - **Policy evaluation**: Explicit Deny > Explicit Allow > Implicit Deny (default block); wildcard support
 - **User model**: Users → Groups → Policies, with access key pairs and optional expiration
 - **Credentials**: each access key carries three values — an **access key**, a **secret key**,
@@ -19,11 +19,11 @@ For the full policy JSON schema, ARN format, action catalog, and worked examples
 
 ## Programmatic credentials (access key / secret key / user token)
 
-Creating an access key for a user (Admin UI → IAM, or `POST /admin/iam/keys`) returns three
+Creating an access key for a user (Admin UI → **Identity Control**, or `POST /admin/iam/keys`) returns three
 values at once:
 
 ```json
-{ "accessKey": "AKIA...", "secretKey": "...", "token": "ITOK..." }
+{ "accessKey": "9F2C41D07AB3E658", "secretKey": "...", "token": "ITOK..." }
 ```
 
 | Credential | Used for |

@@ -40,7 +40,7 @@ out. It refuses only writes and new work:
 | Creating a topic, changing its partitions or its configs | Kafka API: `POLICY_VIOLATION` with the reason. Admin API: `403` with the reason |
 | Submitting a streaming job | Admin API `403` with the reason. Jobs already running keep running |
 
-Consuming, committing offsets, the console, listing and describing, backups (run, stop, settings),
+Consuming, committing offsets, the console, listing and describing, backups (run, restore, settings),
 IAM and SSO all keep working. Entering a valid key lifts the refusal on every broker at once.
 
 From 30 days before the end the console shows an amber banner on every page, the status API
@@ -64,7 +64,7 @@ red and the log line is an error.
   "writesBlocked": false,
   "warning": false,             // true from 30 days before the end
   "message": "Licensed to Example Co. The license expires in 364 days, on 2027-01-01T00:00:00Z.",
-  "evaluationDays": 30
+  "evaluationDays": 30          // GET only
 }
 ```
 
@@ -73,5 +73,4 @@ red and the log line is an error.
 | Property | Default | Description |
 |---|---|---|
 | `itdastream.license.key` | empty | License key given at installation (see above). |
-| `itdastream.license.test.evaluation.ms` | empty | For tests only: shortens the evaluation to this many milliseconds. It cannot be made longer than 30 days. |
 | `itdastream.license.check.interval.ms` | `60000` | How often each broker re-checks the license state: expiry without a restart, the latest time seen, a change its ZooKeeper watch missed. |

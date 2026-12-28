@@ -4,7 +4,7 @@ ItdaStream implements a custom multi-reactor NIO network layer inspired by Apach
 
 - **Multi-reactor pattern**: Acceptor (connection distribution) → Processor threads (NIO I/O) → Handler threads (business logic)
 - **Response ordering**: TreeMap-based sequence buffering ensures strict FIFO ordering despite concurrent handlers
-- **Connection management**: TCP_NODELAY, KEEP_ALIVE, configurable max connections and backpressure via request queue
+- **Connection management**: TCP_NODELAY, KEEP_ALIVE, and backpressure via the request queue
 
 ## What the listeners accept
 

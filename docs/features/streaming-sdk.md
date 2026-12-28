@@ -38,8 +38,8 @@ in (not recommended for automation).
 ```java
 String jobId = session.streamSource(Source.kafka("events").format("json"))
     .filter("event_type = 'purchase'")     // simple predicate
-    .select("id", "name", "amount")        // projection
-    .map("com.example.EnrichFn")           // user MapFunction (1 -> 1)
+    .map("com.example.EnrichFn")           // user MapFunction (1 -> 1), adds amount_usd
+    .select("id", "name", "amount", "amount_usd")   // output columns
     .sink(Sink.iceberg("prod-iceberg", "analytics.purchases").upsertKeys("id"))
     .name("purchases-to-iceberg")
     .parallelism(4)
@@ -52,15 +52,21 @@ String jobId = session.streamSource(Source.kafka("events").format("json"))
 
 `Source.kafka(topic).format("json"|"avro").groupId(...).property(k, v)` — the source is always the
 ItdaStream cluster itself, so only the topic and format are required.
+`property(k, v)` sets a Kafka consumer property. `avro` also needs `schemaRegistryUrl` in the job spec, which the SDK
+does not set: submit such a job over REST ([Schema Registry](schema-registry.md#using-it-with-avro-streaming-jobs)).
 
 ### Transforms
 
 | Method | Operation | Notes |
 |---|---|---|
-| `.filter("amount > 100")` | FILTER | simple `=`, `<>`, `>`, `>=`, `<`, `<=` predicates |
-| `.select("a","b")` | SELECT | projection |
+| `.filter("amount > 100")` | FILTER | one comparison per call: `=`, `<>`, `!=`, or `>`, `>=`, `<`, `<=` on numbers; several calls must all match |
+| `.select("a","b")` | SELECT | the output columns |
 | `.map("fqcn")` | MAP | user `MapFunction` (1 row → 1 row) |
 | `.flatMap("fqcn")` | FLATMAP | user `FlatMapFunction` (1 row → N rows) |
+
+Whatever the order of the calls, a job runs them in this order: all filters (on the record as read), then the maps,
+then the flatMaps, and the projection last. A column that a transform adds is written only when it is in the
+`select` list, or when there is no `select`.
 
 `map` / `flatMap` reference a class by fully-qualified name that implements
 `com.cloudcheflabs.itdastream.streaming.udf.MapFunction` /
@@ -75,7 +81,7 @@ public class EnrichFn implements MapFunction {
 }
 ```
 
-You ship the class **with the job**: list its JAR(s) via `.jars("path/to/transforms.jar", …)`. On `start()` the SDK uploads them to the cluster dependency store (`POST /admin/deps`, deduped by name), and each broker loads the class from a **per-job `URLClassLoader`** over those JARs — no copy to `lib/`, no restart. Mark `itdastream-streaming` `compileOnly` when building the JAR (it is provided by the broker). The full packaging recipe is in [Tutorial: Submit a Job (Token + Uber-JAR)](streaming-job-tutorial.md#advanced-custom-transforms-uploaded-with-the-job).
+You ship the class **with the job**: list its JAR(s) via `.jars("path/to/transforms.jar", …)`. On `start()` the SDK uploads them to the cluster dependency store (`POST /admin/deps`, deduped by file name, so give a changed JAR a new name), and each broker loads the class from a **per-job `URLClassLoader`** over those JARs — no copy to `lib/`, no restart. Mark `itdastream-streaming` `compileOnly` when building the JAR (it is provided by the broker). The full packaging recipe is in [Tutorial: Submit a Job (Token + Uber-JAR)](streaming-job-tutorial.md#advanced-custom-transforms-uploaded-with-the-job).
 
 !!! tip "No transforms? No JARs."
     A job with only `.filter(...)` / `.select(...)` (or none) needs no `.jars(...)` — it is the [no-code auto-sink](streaming-no-code.md) path and runs entirely from the declarative spec.
@@ -84,7 +90,7 @@ You ship the class **with the job**: list its JAR(s) via `.jars("path/to/transfo
 
 ```java
 Sink.iceberg("conn", "ns.table").upsertKeys("id")   // exactly-once
-Sink.jdbc("conn", "table")                            // exactly-once
+Sink.jdbc("conn", "table")                            // transactional, insert only
 Sink.kafka("conn", "topic").keyField("id")            // at-least-once
 Sink.elasticsearch("conn", "index").idField("id")     // at-least-once
 Sink.http("https://example.com/hook")                 // at-least-once
@@ -103,7 +109,7 @@ JobHandle handle = session.streamSource(Source.kafka("events"))
     .sink(Sink.iceberg("prod-iceberg", "analytics.events"))
     .parallelism(2).submit();   // returns a handle instead of just the id
 
-String status = handle.status();   // per-broker liveness + last completed checkpoint
+String status = handle.status();   // spec, threads per broker, last completed checkpoint; null if the request fails
 handle.stop();                     // stop and delete the job
 ```
 
@@ -135,14 +141,15 @@ public class PurchasesPipeline {
                 .userToken(userToken)         // Authorization: Token ITOK...
                 .build();
 
-        // 2) Build and submit the job: events topic (JSON) -> filter/select/map -> Iceberg upsert.
+        // 2) Build and submit the job: events topic (JSON) -> filter/map/select -> Iceberg upsert.
         JobHandle job = session.streamSource(
                         Source.kafka("events")
                               .format("json")
                               .property("auto.offset.reset", "earliest"))
                 .filter("event_type = 'purchase'")          // keep purchases only
-                .select("id", "user_name", "amount", "ts")  // project columns
                 .map("com.example.EnrichFn")                // 1->1 user transform (uploaded with the job)
+                .select("id", "user_name", "amount", "ts",  // output columns, the derived ones included
+                        "amount_usd", "ingested_at")
                 .sink(Sink.iceberg("prod-iceberg", "analytics.purchases")
                           .upsertKeys("id"))                // idempotent upsert by id
                 .name("purchases-to-iceberg")
@@ -197,7 +204,7 @@ The only change between targets is the `Sink` and the connection it references:
 // Kafka -> another topic (at-least-once)
 .sink(Sink.kafka("prod-kafka", "purchases-out").keyField("id"))
 
-// JDBC upsert target (exactly-once, transactional)
+// JDBC table (transactional, insert only)
 .sink(Sink.jdbc("prod-pg", "purchases"))
 
 // Elasticsearch index (at-least-once)
@@ -235,16 +242,20 @@ for (String topic : List.of("events", "clicks", "orders")) {
 
 ### Error handling
 
-`build()` throws if the admin URL is unreachable or auth fails (e.g. an account that still
-requires a password change). `start()` / `submit()` throw a `RuntimeException` carrying the
-HTTP status and body if the spec is rejected (unknown connection, bad sink, etc.):
+With `.credentials(...)`, `build()` signs in and throws if the admin URL is unreachable or the sign-in
+fails (e.g. an account that still requires a password change); with a token it contacts nothing.
+`start()` / `submit()` throw a `RuntimeException` carrying the HTTP status and body if the submission is
+refused: an invalid token, a missing permission or an ended license (`403`), or an invalid
+[write mode](iceberg-write-modes.md) (`400`). The connection is not checked at submission: a job that names
+an unknown one is accepted and fails on the brokers, with `Connection not found` in its
+[log](streaming-job-logs.md).
 
 ```java
 try {
     String id = session.streamSource(Source.kafka("events"))
-            .sink(Sink.iceberg("missing-conn", "ns.t"))
+            .sink(Sink.iceberg("prod-iceberg", "ns.t"))
             .start();
 } catch (RuntimeException e) {
-    System.err.println("submit failed: " + e.getMessage());  // e.g. 400 Connection not found
+    System.err.println("submit failed: " + e.getMessage());  // HTTP status and the server's reason
 }
 ```

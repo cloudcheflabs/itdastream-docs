@@ -25,8 +25,10 @@ Under `<prefix>/_meta/`, next to the segments:
 
 ZooKeeper holds coordination only: broker registration, controller election, per-partition write
 fences, streaming job assignment, group membership, transactions. Losing all of ZooKeeper loses no
-data and no configuration — a cluster started against an empty ZooKeeper restores it from the
-bucket.
+data, topic, offset, schema or job definition — a cluster started against an empty ZooKeeper restores
+them from the bucket. Two things are kept in ZooKeeper only: the [license](license.md) state (enter the key
+again, or give it as `itdastream.license.key`) and the promoted state of a former standby (start it with
+`itdastream.cluster.mode=active`).
 
 !!! note "Upgrading from an earlier version"
     On the first start of this version one broker moves the segment list, committed offsets,
@@ -60,8 +62,8 @@ A standby:
 3. **Promote**:
 
 ```bash
-curl -X POST http://<standby-broker>:8082/admin/api/cluster/promote -H "Authorization: Bearer <admin token>"
-curl         http://<standby-broker>:8082/admin/api/cluster/mode    -H "Authorization: Bearer <token>"
+curl -X POST http://<standby-broker>:8080/admin/api/cluster/promote -H "Authorization: Bearer <admin token>"
+curl         http://<standby-broker>:8080/admin/api/cluster/mode    -H "Authorization: Bearer <token>"
 ```
 
 Promotion needs `kafka:PromoteCluster` (administrators). Every broker reads the replica one last
@@ -82,18 +84,3 @@ offset is handed out twice. Streaming jobs start.
 Object-store replication copies objects independently and in no particular order. The standby lists
 a segment only once its commit object has arrived, and a fetch that reaches a segment whose data has
 not arrived yet stops there and re-reads the list, rather than skipping ahead.
-
-## Verified
-
-`tests/dr-e2e.sh`: a 3-broker primary on bucket `itdastream-data`, ShannonStore bucket replication
-to `itdastream-dr`, a 3-broker standby on the replica.
-
-| Step | Result |
-|---|---|
-| primary: 3,000 records (acks=all), a group commits after 1,000 | — |
-| standby reads the replica | 3,000 of 3,000 |
-| standby produce | refused (`PolicyViolationException`) |
-| primary stopped, standby promoted | all three brokers active |
-| group offsets on the promoted cluster | identical to the primary's |
-| 1,000 more records on the promoted cluster, then read everything | 4,000 records, every one at its original offset, no offset reused |
-| the group resumes | reads exactly the 3,000 it had not committed |
